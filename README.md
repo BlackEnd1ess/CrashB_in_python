@@ -36,12 +36,23 @@ Information: This Project is a lowpoly based Crash Bandicoot inspired game writt
   </tr>
 </table>
 
-# temporary no Assets and Ressources aviable, will shortly aviable restricted! (some pcv files will put all Data together), a installations key will required to read the Game Data __ pack SFX and BGM Files in progress... #
-# HOW TO USE CRASH EDIT / CB-EXPORT: https://www.youtube.com/watch?v=ct_G9GAoAZU #
-
-info: all animations frames stored into .glb files. check the packer tool: https://github.com/BlackEnd1ess/CrashBandicoot_PLY_to_GLB_packer
-
-# update in progress: v 1.5-v1.6
+> [!IMPORTANT]
+> ## NEW UPDATE – v1.7.2
+>
+> Major asset and memory optimization update!
+>
+> - All animation frames are now stored in `.glb` files.
+> - RAM usage has been reduced to approximately 250–300 MB
+>   during typical gameplay.
+>
+> ### Tools & Tutorials
+> - [How to use CrashEdit / CB-Export](https://www.youtube.com/watch?v=ct_G9GAoAZU)
+> - [Crash Bandicoot PLY to GLB Packer](https://github.com/BlackEnd1ess/CrashBandicoot_PLY_to_GLB_packer)
+> - [New CrashEdit Animation Cloner](INSERT_REPOSITORY_URL) (link in progress)
+>
+> The new Animation Cloner allows animation frames to be
+> exported directly from CrashEdit with compact texture
+> atlases, significantly reducing unnecessary texture data.
 
 required Modules:
 - ursina
