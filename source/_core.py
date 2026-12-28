@@ -1,16 +1,19 @@
 from ursina import Entity,camera,scene,invoke,Vec3,color,distance,distance_xz,boxcast,raycast,window,load_texture,time
 import ui,crate,item,status,sound,npc,settings,_loc,warproom,environment,json,math,objects,_debug_
-from effect import JumpDust,PressureWave,Fireball,ExclamationMark
+from panda3d.core import DepthTestAttrib,DepthWriteAttrib,TransparencyAttrib
 from animation import BoxBreakAnimation,BoxBounceAnimation
+from effect import JumpDust,PressureWave,ExclamationMark
 from math import atan2,sqrt,pi,sin,cos,radians,degrees
+from danger import LandMine,WaterMine,Explosion
 from ursina.ursinastuff import destroy
-from danger import LandMine,WaterMine
+from panda3d.core import LightAttrib
+from ursina import texture_importer
 from panda3d.core import NodePath
 from copy import copy,deepcopy
 import gltf
 
+ssp=glt_setting=gltf.GltfSettings(legacy_materials=True,no_srgb=True)
 toxic_barell_name='toxic_barrel'
-kmw={7:5,15:7,16:8,17:6}
 level_ready=False
 env=environment
 st=status
@@ -206,7 +209,7 @@ def c_spin(c):
 				if qd.vnum in (1,11) or (qd.vnum == 5 and qd.def_mode):
 					get_damage(c,rsn=2)
 					return
-				if qd.vnum == 17 and (hasattr(qd,'typ') and qd.typ == 0):
+				if qd.vnum == 20 and (hasattr(qd,'typ') and qd.typ == 0):
 					get_damage(c,rsn=6)
 					return
 				if qd.vnum != 13:
@@ -320,8 +323,8 @@ def spawn_color_gem(idx):
 	if idx == 4:
 		cgem_pos=(200,0,28.9)
 	if idx == 5:
-		cgem_pos=(194.4,-2,37.7)
-	item.GemStone(pos=cgem_pos,c=idx)
+		cgem_pos=(194.55,-2,37.7)
+	item.GemStone(pos=cgem_pos,ID=idx)
 def collect_reset():
 	st.BOX_RESET.clear()
 	st.WMP_RESET.clear()
@@ -344,7 +347,9 @@ def jmp_lv_fin():
 		clear_level(passed=True)
 def clear_level(passed):
 	st.LV_CLEAR_PROCESS=True
+	remove_level_lights()
 	scene.clear()
+	#_debug_.check_remaining_textures()
 	if passed:
 		window.color=color.gray
 		collect_rewards()
@@ -390,6 +395,7 @@ def delete_states():
 	st.pause=False
 	level_ready=False
 	LC.IGNORE.clear()
+	#clear_level_textures()
 	clear_mem_animation()
 def collect_rewards():
 	cdx=st.level_index
@@ -459,6 +465,15 @@ def reset_mines():
 		else:
 			WaterMine(pos=rsm[1],spd=rsm[2],drc=rsm[3])
 	LC.LDM_POS.clear()
+def remove_level_lights():
+	attrib=render.getAttrib(LightAttrib)
+	if not attrib:
+		return
+	for i in range(attrib.getNumOnLights()):
+		light_np=attrib.getOnLight(i)
+		if light_np.node().getName() in ('point_light','object_light','thunderbolt'):
+			render.clearLight(light_np)
+			light_np.removeNode()
 
 ## collisions
 def check_ceiling(c):
@@ -479,8 +494,10 @@ def check_ceiling(c):
 				c.jumping=False
 def check_floor(c):
 	fwd_drc=Vec3(sin(radians(c.rotation_y))*.05,0,cos(radians(c.rotation_y))*.05)
-	vj=boxcast(Vec3(c.x,c.y,c.z)+fwd_drc,Vec3(0,1,0),distance=.01,thickness=(.12,.12),ignore=LC.IGNORE,debug=settings.debg_hitbox)
-	stm=bool(vj.hit and vj.normal) and not (vj.entity.name in LC.item_lst|LC.trigger_lst or vj.entity.name == 'fllz')
+	ignore_lst=list(LC.IGNORE)
+	ignore_lst.extend(e for e in scene.collidables if e.name in LC.item_lst|LC.trigger_lst or e.name == 'fllz')
+	vj=boxcast(Vec3(c.x,c.y,c.z)+fwd_drc,Vec3(0,1,0),distance=.01,thickness=(.12,.12),ignore=ignore_lst,debug=settings.debg_hitbox)
+	stm=bool(vj.hit)
 	c.falling=bool(not stm)
 	c.landed=stm
 	if stm:
@@ -513,7 +530,7 @@ def spc_floor(e):
 	if not e.name:
 		del e
 		return
-	LC.ACTOR.is_slp=(e.name == 'obj_type__floor' and e.vnum == 0)
+	LC.ACTOR.is_slp=(e.name == 'obj_type__block' and e.is_slippery)
 	if e.name in ('bnpt','gmpt','skptf'):
 		ptf_up(e,LC.ACTOR)
 		return
@@ -583,9 +600,18 @@ def wall_hit_idle(c):
 					hT.entity.box_destroy()
 					return
 				if is_enemie(hT.entity) and not (hT.entity.is_purge or hT.entity.is_hitten):
-					RS=kmw[hT.entity.vnum] if hT.entity.vnum in kmw else 2
 					if not LC.ACTOR.is_attack:
+						if hT.entity.vnum == 15:#stung
+							RS=7
+						elif hT.entity.vnum == 16:#buried
+							RS=8
+						elif hT.entity.vnum == 20:#eletric
+							print(hT.entity)
+							RS=6
+						else:
+							RS=2#angel
 						get_damage(LC.ACTOR,rsn=RS)
+
 
 ## interface,collectables
 def wumpa_count(n):
@@ -631,12 +657,13 @@ def box_set_val(cR,Cpse,Cmk,Ctl):
 	cR.poly=Cpse
 	cR.c_ID=Ctl
 	cR.mark=Cmk
-	#cR.alpha=.25
 	cR.always_on_top=settings.debg_xray
 	cR.collider.visible=settings.debg_hitbox
 	if st.level_index == 8 and cR.vnum != 12:
 		cR.color=color.dark_gray
 		cR.unlit=False
+	if st.level_index == 4:
+		fixx_object_water_depth(cR)
 	del cR,Cpse,Ctl,Cmk
 def box_stack(c_pos):
 	sdi=0
@@ -685,7 +712,7 @@ def box_jump_action(c):
 def box_destroy_event(c):
 	c.collider=None
 	if c.vnum in (11,12):
-		explosion(c)
+		Explosion(pos=c.position,ID={11:0,12:1}[c.vnum])
 	if not (c.poly or st.relic_challange):
 		st.BOX_RESET.append((c.vnum,c.spawn_pos,c.poly,c.mark,c.c_ID))
 	if c.vnum != 13:
@@ -703,28 +730,6 @@ def box_destroy_event(c):
 	destroy_entity(c)
 def is_box(e):
 	return bool(hasattr(e,'idf') and e.idf == 'cr')
-def explosion(c):
-	if c.visible:
-		Fireball(c)
-	if c.vnum == 11:
-		sn.crate_audio(ID=9)
-	if c.vnum == 12:
-		sn.crate_audio(ID=10,pit=2.1)
-		invoke(lambda:sn.crate_audio(ID=9),delay=.075)
-	for nbc in scene.entities[:]:
-		if not nbc or not nbc.collider:
-			continue
-		if distance(c,nbc) < 1:
-			if is_box(nbc) and nbc.vnum != 6:
-				if nbc.vnum in (3,11):
-					nbc.empty_destroy()
-				else:
-					nbc.box_destroy()
-			if is_enemie(nbc) and not nbc.is_hitten:
-				bash_enemie(nbc,c)
-			if nbc == LC.ACTOR:
-				get_damage(LC.ACTOR,rsn=4)
-	del c,nbc
 def reset_crates():
 	for sr in tuple(scene.entities):
 		if not sr:
@@ -734,6 +739,7 @@ def reset_crates():
 				if sr.jumping or sr.bouncing:
 					sr.jumping=False
 					sr.bouncing=False
+					sr.ignore_wumpa.clear()
 			sr.position=sr.spawn_pos
 			if sr.poly or sr.vnum == 15:
 				sr.enabled=False
@@ -888,6 +894,8 @@ def set_val_npc(m,drc=None,rng=None,rtyp=0,cmv=True,typ=0):
 	m.typ=typ
 	if rtyp > 0:
 		m.angle=rng
+	if st.level_index == 4:
+		fixx_object_water_depth(m)
 	del m,drc,rng,cmv,rtyp,typ
 def npc_walk(m):
 	pdv={0:m.spawn_pos[0],1:m.spawn_pos[1],2:m.spawn_pos[2]}
@@ -981,13 +989,17 @@ def npc_jump_action(m):
 	if not (m.is_hitten or m.is_purge):
 		if m.vnum in (2,9,13) or (m.vnum == 5 and m.def_mode):
 			get_damage(LC.ACTOR,rsn=2)
+		if m.vnum == 20:
+			if m.typ == 1:
+				get_damage(LC.ACTOR,rsn=6)
 		m.is_purge=bool(m.vnum != 13)
 		LC.ACTOR.jump_typ(1)
-def reset_npc():
+def reset_npc():#fixx test respawn for all with delay and speed flag
 	if len(st.NPC_RESET) > 0:
 		for NP in tuple(st.NPC_RESET):
-			if NP[0] == 20:
+			if NP[0] == 23:
 				npc.spawn(ID=NP[0],POS=NP[1],DRC=NP[2],RNG=NP[3],RTYP=NP[4],CMV=NP[5],PTH=NP[6])
+			#
 			elif NP[0] == 15:
 				if NP[6] == 1:
 					npc.spawn(ID=NP[0],POS=NP[1],DRC=NP[2],RNG=NP[3],RTYP=NP[4],CMV=NP[5],MTYP=NP[6])
@@ -999,7 +1011,7 @@ def npc_destroy_event(m):
 	m.collider=None
 	MW=True if getattr(m,'can_move',True) else False
 	RW=m.ro_mode if (hasattr(m,'ro_mode') and m.ro_mode > 0) else 0
-	if m.vnum == 20:
+	if m.vnum == 23:
 		st.NPC_RESET.append((m.vnum,m.spawn_pos,m.mov_direc,m.mov_range,RW,MW,m.mvo_drc))
 	elif m.vnum == 15:
 		if m.typ == 1:
@@ -1058,8 +1070,10 @@ def set_instance_texture(m,tex):
 
 ##preload global texture
 def preload_ui_texture():
+	LC.extra_life_texture=load_texture('res/ui/icon/crash_live.png')
 	LC.wmp_texture=[load_texture(f'res/ui/icon/wumpa/w{cbx}.png') for cbx in range(13+1)]
 	LC.relic_icon=load_texture('res/ui/icon/relic.png')
+	LC.sparkle_texture=load_texture('res/effects/sparkle.png')
 
 ##preload water
 def preload_water_texture(ID):
@@ -1085,52 +1099,34 @@ def unload_textures(idx):
 		LC.wff_texture.clear()
 	if idx == 4:
 		LC.drp_texture.clear()
+		LC.wtr_texture.clear()
 	if idx == 5:
 		LC.fre_texture.clear()
 
-def preload_object_animation():
-	LC.explode_anim_texture=[load_texture(f'res/effects/fireball/{cbx}.png') for cbx in range(14+1)]
-	LC.explode_wave_anim=NodePath(gltf.load_model('res/effects/impact_wave/impact_wave.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_break_anim=NodePath(gltf.load_model('res/box/box_break.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.checkp_break_anim=NodePath(gltf.load_model('res/box/box_checkpoint.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_multi_bounce_anim=NodePath(gltf.load_model('res/box/box_bounce.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_spring_wood_bnc=NodePath(gltf.load_model('res/box/box_spring_wood.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_spring_iron_bnc=NodePath(gltf.load_model('res/box/box_spring_iron.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_switch_emtpy_anim=NodePath(gltf.load_model('res/box/box_switch_empty.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_switch_nitro_anim=NodePath(gltf.load_model('res/box/box_switch_nitro.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_protected_anim=NodePath(gltf.load_model('res/box/box_protected.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.box_explode_anim=NodePath(gltf.load_model('res/box/box_explode.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-	LC.snow_particle=[load_texture(f'res/effects/snow.png')]
-	C.PseudoBox()
-
-def preload_player_animation():
-	ssp=glt_setting=gltf.GltfSettings(legacy_materials=True,no_srgb=True)
-	fpl='res/pc/'
-	LC.crash_animation={
-		0:NodePath(gltf.load_model(f'{fpl}idle.glb',ssp)),
-		1:NodePath(gltf.load_model(f'{fpl}run.glb',ssp)),
-		2:NodePath(gltf.load_model(f'{fpl}slide_start.glb',ssp)),
-		3:NodePath(gltf.load_model(f'{fpl}slide_stop.glb',ssp)),
-		4:NodePath(gltf.load_model(f'{fpl}jump_up.glb',ssp)),
-		5:NodePath(gltf.load_model(f'{fpl}spin.glb',ssp)),
-		6:NodePath(gltf.load_model(f'{fpl}land.glb',ssp)),
-		7:NodePath(gltf.load_model(f'{fpl}fall.glb',ssp)),
-		8:NodePath(gltf.load_model(f'{fpl}flip.glb',ssp)),
-		9:NodePath(gltf.load_model(f'{fpl}b_smash.glb',ssp)),
-		10:NodePath(gltf.load_model(f'{fpl}b_land.glb',ssp)),
-		11:NodePath(gltf.load_model(f'{fpl}stand_up.glb',ssp)),
-		12:NodePath(gltf.load_model(f'{fpl}stun.glb',ssp)),
-		13:NodePath(gltf.load_model(f'{fpl}push_back.glb',ssp)),
-		#death animation
-		14:NodePath(gltf.load_model(f'{fpl}death_angel.glb',ssp)),
-		15:NodePath(gltf.load_model(f'{fpl}death_water.glb',ssp)),
-		16:NodePath(gltf.load_model(f'{fpl}death_fire.glb',ssp)),
-		17:NodePath(gltf.load_model(f'{fpl}death_volt.glb',ssp)),
-		18:NodePath(gltf.load_model(f'{fpl}death_sting.glb',ssp)),
-		19:NodePath(gltf.load_model(f'{fpl}death_buried.glb',ssp))}
-
 def ignore_instance(iob):
 	return bool(is_box(iob) or iob in (LC.shdw,LC.ACTOR) or isinstance(iob,N.AkuAkuMask) or iob.name in ('point_light','firefly','object_light','snw_ptc','obj_type__background'))
+
+##if they clip through anything with alpha value.
+def fix_glb_depth(mdl):
+	mdl.setBin('opaque',0)
+	mdl.setDepthTest(DepthTestAttrib.MLessEqual,1)
+	mdl.setDepthWrite(True,1)
+	mdl.setTransparency(TransparencyAttrib.MNone,1)
+
+def fixx_water_alpha_depth(w):
+	w.setBin('fixed',0)
+
+def fixx_object_water_depth(b):
+	b.setBin('fixed',-10)
+
+def set_alpha_channel_ui(d):
+	d.setBin('fixed',20)
+	d.setDepthTest(True)
+	d.setDepthWrite(True)
+
+def preload_global_texture():
+	LC.explode_anim_texture=[load_texture(f'res/effects/fireball/{cbx}.png') for cbx in range(14+1)]
+	LC.snow_particle=[load_texture(f'res/effects/snow.png')]
 
 def preload_box_texture():
 	cik='res/box/'
@@ -1138,23 +1134,9 @@ def preload_box_texture():
 	LC.box_trial_texture={1:load_texture(f'{cik}15_t1.png'),2:load_texture(f'{cik}15_t2.png'),3:load_texture(f'{cik}15_t3.png')}
 	LC.box_texture_info=[load_texture(f'{cik}{cbx}.png') for cbx in range(16+1)]
 
+def clear_level_textures():
+	LC.level_bg_texture=None
+	LC.block_textures.clear()
+
 def clear_mem_animation():
-	for mdmm in (LC.toxic_barell_mesh,LC.tikki_sculpt_anim,LC.sawturtle_anim,LC.butterfly_anim,
-		LC.land_mine_anim,LC.eat_plant_anim,LC.swim_sewer_ptf,LC.loose_ptf_mesh_0,LC.loose_ptf_mesh_1,
-		LC.sewer_mine_anim,LC.mouse_walk_anim,LC.lumberjack_anim,LC.piston_anim_0,LC.lab_pad_anim,
-		LC.piston_anim_1,LC.piston_anim_2,LC.scrubber_anim,LC.hedgehog_anim,LC.walker_robot_anim,
-		LC.amadillo_anim,LC.bee_hive_anim,LC.gorilla_anim,LC.penguin_anim,LC.spider_robot_anim,
-		LC.iceicle_mesh,LC.msculpt_mesh,LC.turtle_anim,LC.lizard_anim,LC.lab_assist_anim,
-		LC.mptf_mesh_0,LC.mptf_mesh_1,LC.mptf_mesh_2,LC.hippo_anim,LC.lab_taser_anim,
-		LC.seal_anim,LC.bird_anim,LC.frog_anim,LC.eel_anim,LC.rat_anim):
-		if not mdmm:
-			continue
-		if isinstance(mdmm,dict):
-			for root in mdmm.values():
-				if root and not root.isEmpty():
-					root.removeNode()
-			mdmm.clear()
-		elif isinstance(mdmm,NodePath):
-			if not mdmm.isEmpty():
-				mdmm.removeNode()
-	del mdmm
+	print(LC.GLB_CACHE)

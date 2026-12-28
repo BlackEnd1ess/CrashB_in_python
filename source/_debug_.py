@@ -1,7 +1,10 @@
 from ursina import Entity,EditorCamera,scene,color,Text,application,camera,time,invoke,ModelDebug
 import gc,os,ui,settings,psutil,_loc,status,sys,sound,tracemalloc,item,types,_core
+from panda3d.core import TextureAttrib,GeomNode
+from panda3d.core import TransparencyAttrib
 from collections import defaultdict
 from collections import Counter
+from ursina import Texture
 import random
 cc=_core
 CV=camera.ui
@@ -27,6 +30,133 @@ def pos_info(c):
 	#print(f"dg.ToxicBarrel(pos=({sx},{sym},{sz}))")
 	#print(f'n.spawn(ID={random.randint(4,6)},POS=({sx},{sym},{sz}),DRC=2,RNG=3)')
 
+def check_frame_owners():
+	from collections import defaultdict
+
+	entities={entity.getKey(): entity for entity in scene.entities}
+
+	groups=defaultdict(lambda: {
+		'geoms': set(),
+		'vertices': 0,
+		'instances': 0
+	})
+
+	for node in scene.findAllMatches('**/+GeomNode'):
+		parent=node.getParent()
+
+		if not parent.getName().startswith('frame_'):
+			continue
+
+		owner=None
+		current=node
+
+		while not current.isEmpty():
+			owner=entities.get(current.getKey())
+
+			if owner is not None:
+				break
+
+			current=current.getParent()
+
+		if owner is None:
+			name=f'UNBEKANNT | {node.getParent().getName()}'
+		else:
+			name=f'{type(owner).__name__} | {owner.name}'
+
+		group=groups[name]
+		group['instances']+=1
+
+		gn=node.node()
+
+		for i in range(gn.getNumGeoms()):
+			geom=gn.getGeom(i)
+			key=int(geom.this)
+
+			if key not in group['geoms']:
+				group['geoms'].add(key)
+				group['vertices']+=geom.getVertexData().getNumRows()
+
+	print('\n--- FRAME OWNERS ---')
+	print(f'{"CLASS / ENTITY":55} {"NODES":>6} {"GEOMS":>6} {"VERTICES":>10}')
+
+	for name,data in sorted(
+		groups.items(),
+		key=lambda item: item[1]['vertices'],
+		reverse=True
+	):
+		print(
+			f'{name[:55]:55} '
+			f'{data["instances"]:6} '
+			f'{len(data["geoms"]):6} '
+			f'{data["vertices"]:10}'
+		)
+
+def check_remaining_textures_all():
+	gc.collect()
+	textures=Counter(
+		str(obj.path)
+		for obj in gc.get_objects()
+		if type(obj) is Texture and obj.path
+	)
+	print('\n--- REMAINING TEXTURES ---')
+	for path,count in sorted(textures.items()):
+		print(f'{count:3} | {path}')
+
+def check_glb_texture_memory():
+	results=[]
+	all_textures={}
+	for path,model in LC.GLB_CACHE.items():
+		textures={}
+		for tex in model.findAllTextures():
+			textures[int(tex.this)]=tex
+		if not textures:
+			continue
+		est=sum(tex.estimateTextureMemory() for tex in textures.values())
+		ram=sum(tex.getRamImageSize() for tex in textures.values())
+		all_textures.update(textures)
+		results.append((ram,est,path,textures))
+	print('\n========== GLB TEXTURE MEMORY ==========')
+	for ram,est,path,textures in sorted(results,key=lambda r:r[0],reverse=True):
+		print(
+			f'\nRAM: {ram/1024**2:7.2f} MB | '
+			f'EST: {est/1024**2:7.2f} MB | '
+			f'{path}')
+		for tex in textures.values():
+			print(f'    {tex.getXSize()}x{tex.getYSize()} | '
+				f'RAM: {tex.getRamImageSize()/1024**2:.2f} MB | '
+				f'NAME: {tex.getName()}')
+	total_ram=sum(tex.getRamImageSize() for tex in all_textures.values())
+	total_est=sum(tex.estimateTextureMemory() for tex in all_textures.values())
+	print('\n========== SUMMARY ==========')
+	print(f'CACHED MODELS: {len(LC.GLB_CACHE)}')
+	print(f'UNIQUE TEXTURES: {len(all_textures)}')
+	print(f'TOTAL RAM: {total_ram/1024**2:.2f} MB')
+	print(f'TOTAL EST: {total_est/1024**2:.2f} MB')
+
+def check_remaining_textures():
+	gc.collect()
+	counts=Counter(obj.name for obj in gc.get_objects() if type(obj).__module__ == 'ursina.texture' and type(obj).__name__ == 'Texture')
+	print('\n--- TEXTURES AFTER CLEANUP ---')
+	for name in ('block.png',
+			'broken_wall.png',
+			'ruins_scn.png',
+			'fire_trap.png',
+			'bush.png',
+			'tile.png',
+			'swr_tile.png',
+			'lab_ptf.png',
+			'lab_ptf_e.png',
+			'w0.png'):
+		print(name, counts[name])
+
+def show_all_lists():
+	for mod_name in ('_loc','status','danger','objects','npc'):
+		mod=sys.modules.get(mod_name)
+		if not mod:
+			continue
+		for name,obj in vars(mod).items():
+			if isinstance(obj,(list,dict,set,tuple)):
+				print(f'{mod_name}.{name}: {type(obj).__name__} | {len(obj)} Einträge')
 
 def show_box_pos():
 	for ab in tuple(scene.entities):
@@ -49,7 +179,7 @@ def complete_level():
 				collect_all.collect()
 	st.show_gems=5
 	sound.ui_audio(ID=4)
-	invoke(lambda:setattr(LC.ACTOR,'position',LC.lv_fin_pos),delay=1)
+	#invoke(lambda:setattr(LC.ACTOR,'position',LC.lv_fin_pos),delay=1)
 
 def editor_modus():
 	LC.ACTOR.freezed=True
@@ -77,6 +207,15 @@ def chck_mem():
 	print("\n",TRG,'-results in MEMORY:')
 	for i, filename in enumerate(details,1):
 		print(f"{TRG} {i}: {ATR} = {filename if filename else 'NONE'}")
+
+def debug_render_depth(e):
+	print('NAME:',e.name)
+	print('PARENT:',e.getParent())
+	print('BIN:',e.getBinName(),e.getBinDrawOrder())
+	print('DEPTH TEST:',e.getDepthTest())
+	print('DEPTH WRITE:',e.getDepthWrite())
+	print('POS:',e.getPos())
+	print('---')
 
 prev_sizes={}
 def make_snap():
@@ -191,23 +330,29 @@ class PlayerDBG(Entity):
 		s=self
 		super().__init__()
 		tct=settings.debg_color
-		Entity(model='quad',position=(-.76,-.25),color=color.black,alpha=.75,scale=(.4,.95),z=1,parent=CV)
-		s.relic_time=Text(color=tct,font=ui._fnt,position=(sx,hg),parent=CV,scale=fw)
-		s.sq_active=Text(color=tct,font=ui._fnt,position=(sx,hg-.025),parent=CV,scale=fw)
-		s.fwt_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.05),parent=CV,scale=fw)
-		s.frz_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.075),parent=CV,scale=fw)
-		s.sta_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.1),parent=CV,scale=fw)
-		s.gnd_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.125),parent=CV,scale=fw)
-		s.frl_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.15),parent=CV,scale=fw)
-		s.atk_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.175),parent=CV,scale=fw)
-		s.bly_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.2),parent=CV,scale=fw)
-		s.flp_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.225),parent=CV,scale=fw)
-		s.jmp_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.25),parent=CV,scale=fw)
-		s.lnd_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.275),parent=CV,scale=fw)
-		s.fal_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.3),parent=CV,scale=fw)
-		s.run_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.325),parent=CV,scale=fw)
-		s.idl_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.35),parent=CV,scale=fw)
-		s.bns_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.375),parent=CV,scale=fw)
+		Entity(model='quad',position=(-.76,-.1),color=color.black,alpha=.75,scale=(.4,1),z=1,parent=CV)
+		s.is_pause=Text(color=tct,font=ui._fnt,position=(sx,hg+.160),parent=CV,scale=fw)
+		s.debg_xry=Text(color=tct,font=ui._fnt,position=(sx,hg+.135),parent=CV,scale=fw)
+		s.debg_htb=Text(color=tct,font=ui._fnt,position=(sx,hg+.110),parent=CV,scale=fw)
+		s.debg_gdm=Text(color=tct,font=ui._fnt,position=(sx,hg+.085),parent=CV,scale=fw)
+		s.relic_time=Text(color=tct,font=ui._fnt,position=(sx,hg+.05),parent=CV,scale=fw)
+		s.sq_active=Text(color=tct,font=ui._fnt,position=(sx,hg+.025),parent=CV,scale=fw)
+		s.fwt_state=Text(color=tct,font=ui._fnt,position=(sx,hg),parent=CV,scale=fw)
+		s.frz_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.025),parent=CV,scale=fw)
+		s.sta_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.05),parent=CV,scale=fw)
+		s.gnd_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.075),parent=CV,scale=fw)
+		s.frl_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.1),parent=CV,scale=fw)
+		s.atk_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.125),parent=CV,scale=fw)
+		s.bly_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.15),parent=CV,scale=fw)
+		s.flp_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.175),parent=CV,scale=fw)
+		s.jmp_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.2),parent=CV,scale=fw)
+		s.lnd_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.225),parent=CV,scale=fw)
+		s.fal_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.25),parent=CV,scale=fw)
+		s.run_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.275),parent=CV,scale=fw)
+		s.idl_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.3),parent=CV,scale=fw)
+		s.bns_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.325),parent=CV,scale=fw)
+		s.skl_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.35),parent=CV,scale=fw)
+		s.gem_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.375),parent=CV,scale=fw)
 		s.slp_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.4),parent=CV,scale=fw)
 		s.inw_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.425),parent=CV,scale=fw)
 		s.ind_state=Text(color=tct,font=ui._fnt,position=(sx,hg-.45),parent=CV,scale=fw)
@@ -229,36 +374,43 @@ class PlayerDBG(Entity):
 		return c
 	def update(self):
 		s=self
-		s.tme=max(s.tme-time.dt,0)
-		if s.tme <= 0:
-			s.tme=.5
-			rv=LC.ACTOR
-			mem_usage=s.process.memory_info().rss/(1024*1024)
-			s.ent_state.text=f'INSTANCES   : {s.count_entities()}/{len(scene.entities)}'
-			s.fps_state.text=f'GRAPH FPS   : {int(1//time.dt_unscaled)}'
-			s.mem_state.text=f'MEMORY USAGE: {mem_usage:.0f} MB'
-			s.ppo_state.text=f'x{rv.x:.1f}  y{rv.y:.1f}  z{rv.z:.1f}'
-			s.aku_state.text=f'AKU-AKU HIT : {st.aku_hit}'
-			s.ind_state.text=f'INDOOR ZONE : {(rv.indoor > 0)}'
-			s.inw_state.text=f'WATER ZONE  : {bool(rv.in_water)}'
-			s.slp_state.text=f'IS SLIPPERY : {rv.is_slp > 0}'
-			s.bns_state.text=f'BONUS ROUND : {st.bonus_round}'
-			s.idl_state.text=f'IDLE STATUS : {st.p_idle(LC.ACTOR)}'
-			s.run_state.text=f'WALK STATUS : {rv.walking}'
-			s.fal_state.text=f'FALL STATUS : {rv.falling}'
-			s.lnd_state.text=f'LAND STATUS : {rv.is_landing}'
-			s.jmp_state.text=f'JUMP STATUS : {rv.jumping}'
-			s.flp_state.text=f'FLIP STATUS : {rv.is_flip}'
-			s.bly_state.text=f'BELLY SMASH : {rv.b_smash}'
-			s.atk_state.text=f'IS ATTACK   : {rv.is_attack}'
-			s.frl_state.text=f'FIRST LAND  : {rv.frst_lnd}'
-			s.gnd_state.text=f'IS LANDED   : {rv.landed}'
-			s.sta_state.text=f'STAND UP    : {rv.standup}'
-			s.inj_state.text=f'INJURED     : {rv.injured}'
-			s.frz_state.text=f'FREEZED     : {rv.freezed}'
-			s.fwt_state.text=f'FALL TIME   : {rv.fall_time:.1f}'
-			s.sq_active.text=f'ACTIVE SEQs : {len(application.sequences)}'
-			s.relic_time.text=f'RELIC STOP  : {st.relic_time_stop}'
+		if s.tme > 0:
+			s.tme-=time.dt
+			return
+		s.tme=.5
+		rv=LC.ACTOR
+		mem_usage=s.process.memory_info().rss/(1024*1024)
+		s.ent_state.text=f'INSTANCES   : {s.count_entities()}/{len(scene.entities)}'
+		s.fps_state.text=f'GRAPH FPS   : {int(1//time.dt_unscaled)}'
+		s.mem_state.text=f'MEMORY USAGE: {mem_usage:.0f} MB'
+		s.ppo_state.text=f'x{rv.x:.1f}  y{rv.y:.2f}  z{rv.z:.1f}'
+		s.aku_state.text=f'AKU-AKU HIT : {st.aku_hit}'
+		s.ind_state.text=f'INDOOR ZONE : {(rv.indoor > 0)}'
+		s.inw_state.text=f'WATER ZONE  : {bool(rv.in_water)}'
+		s.slp_state.text=f'IS SLIPPERY : {rv.is_slp > 0}'
+		s.bns_state.text=f'BONUS ROUND : {st.bonus_round}'
+		s.gem_state.text=f'GEM ROUTE   : {st.death_route}'
+		s.skl_state.text=f'SKULL ROUTE : {st.skull_route}'
+		s.idl_state.text=f'IDLE STATUS : {st.p_idle(LC.ACTOR)}'
+		s.run_state.text=f'WALK STATUS : {rv.walking}'
+		s.fal_state.text=f'FALL STATUS : {rv.falling}'
+		s.lnd_state.text=f'LAND STATUS : {rv.is_landing}'
+		s.jmp_state.text=f'JUMP STATUS : {rv.jumping}'
+		s.flp_state.text=f'FLIP STATUS : {rv.is_flip}'
+		s.bly_state.text=f'BELLY SMASH : {rv.b_smash}'
+		s.atk_state.text=f'IS ATTACK   : {rv.is_attack}'
+		s.frl_state.text=f'FIRST LAND  : {rv.frst_lnd}'
+		s.gnd_state.text=f'IS LANDED   : {rv.landed}'
+		s.sta_state.text=f'STAND UP    : {rv.standup}'
+		s.inj_state.text=f'INJURED     : {rv.injured}'
+		s.frz_state.text=f'FREEZED     : {rv.freezed}'
+		s.fwt_state.text=f'FALL TIME   : {rv.fall_time:.1f}'
+		s.sq_active.text=f'ACTIVE SEQs : {len(application.sequences)}'
+		s.relic_time.text=f'RELIC STOP : {st.relic_time_stop}'
+		s.debg_htb.text=f'SHOW HITBOX : {settings.debg_hitbox}'
+		s.debg_gdm.text=f'IS GOD MODE : {settings.debg_gm}'
+		s.debg_xry.text=f'XRAY OBJECT : {settings.debg_xray}'
+		s.is_pause.text=f'GAME PAUSE  : {st.pause}'
 
 #mem check
 class MemoryGrowTracker(Entity):

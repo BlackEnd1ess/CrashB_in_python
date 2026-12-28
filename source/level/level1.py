@@ -1,6 +1,6 @@
 import settings,objects,map_tools,crate,npc,status,_loc,sys,os
 sys.path.append(os.path.join(os.path.dirname(__file__),'..'))
-from ursina import Entity,color
+from ursina import color
 
 mt=map_tools
 st=status
@@ -23,7 +23,7 @@ def map_setting():
 	LC.LV_DST=(10,15)
 	LC.BN_DST=(6,12)
 	LC.RCZ=28
-	LC.RCX=10
+	LC.RCX=14
 	LC.RCB=16
 
 def start_load():
@@ -43,8 +43,8 @@ def load_object():
 	o.InvWall(pos=(-5,.5,-32),sca=(5.,10,128))
 	o.InvWall(pos=(5.3,.5,-32),sca=(5.,10,128))
 	o.BonusPlatform(pos=(1.1,1.2,-6))
-	o.GemPlatform(pos=(-.3,1.2,-18),t=GEM_VNUM)
-	gt=(1,2,1.4)
+	o.GemPlatform(pos=(-.3,1.2,-18),ID=GEM_VNUM)
+	gt=(1.2,1.2,1.5)
 	gs=1.6
 	fgg=color.rgb32(190,200,190)
 	o.ObjType_Scene(ID=0,pos=(-4,gs,-47),ro_y=0,sca=gt,col=fgg)
@@ -58,65 +58,68 @@ def load_object():
 	o.ObjType_Background(ID=1,pos=(0,0,128),sca=(250,40),txa=(5,1))
 	o.ObjType_Background(ID=1,pos=(0,-20,127),sca=(250,40),txa=(5,1))
 	del gt,gs,fgg
-	#cobblestone underwater
-	for cbb in range(3):
-		o.ObjType_Deco(ID=6,pos=(0,.6-cbb/7,-64+cbb*44.4),sca=(2,3,.75),rot=(-90,0,0))
-	del cbb
 	#plants
-	Entity(model='cube',texture='res/terrain/bricks.png',scale=(9,2,.3),position=(0,-.2,-64.5),texture_scale=(9,2))
-	o.ObjType_Deco(ID=1,pos=(-1.2,1.2,-46),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(0,1.4,-26.4),sca=.013,rot=(-90,0,0))
+	o.SwampBorder(pos=(0,-.2,-64.5),sca=(9,2,.3))
+	o.ObjType_Vegetation(ID=6,pos=(-1.2,.5,-46),sca=1,rot=(0,180,0),col=color.light_gray)
+	o.ObjType_Vegetation(ID=6,pos=(0,.6,-26.4),sca=1,rot=(0,180,0),col=color.light_gray)
 	for trw in range(8):
-		o.ObjType_Scene(ID=1,pos=(-4.3,1.2,-60+trw*12),sca=(.15,.16,.18),col=color.rgb32(180,190,180))
-		o.ObjType_Scene(ID=1,pos=(4.3,1.2,-60+trw*12),sca=(.15,.16,.18),col=color.rgb32(180,190,180))
+		o.ObjType_Scene(ID=1,pos=(-4.3,1.2,-60+trw*12),sca=(.4,.42,.46),col=color.rgb32(180,190,180))
+		o.ObjType_Scene(ID=1,pos=(4.3,1.2,-60+trw*12),sca=(.4,.42,.46),col=color.rgb32(180,190,180))
 	del trw
-	o.ObjType_Deco(ID=1,pos=(-1.5,1.2,20.3),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(1.2,1.2,20.3),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(1.1,1.5,10),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.8,1.5,13.3),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(.5,1.3,2.5),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(0,1,-2),sca=.016,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(0,1,6),sca=.015,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.7,1.3,-35),sca=.013,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.5,1.1,-31),sca=.015,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(1.4,1.2,-29),sca=.014,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(1,1.6,-34.6),sca=.02,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.8,1.5,-21.5),sca=.02,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(1.75,1.5,-18.2),sca=.02,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.4,1.5,-8.1),sca=.02,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.5,1.2,-62.5),sca=.02,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(1.1,1.5,-53),sca=.02,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(-1.5,1.5,-54),sca=.02,rot=(-90,0,0))
+	tree_sc=1
+	tree_y=.6
+	tree_cl=color.light_gray
+	o.ObjType_Vegetation(ID=6,pos=(-1.5,tree_y,20.3),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(1.2,tree_y,20.3),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(1.1,tree_y,10),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.8,tree_y,13.3),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(.5,tree_y,2.5),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(0,tree_y,-2),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(0,tree_y,6),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.7,tree_y,-35),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.5,tree_y,-31),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(1.4,tree_y,-29),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(1.2,tree_y,-34.6),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.8,tree_y,-21.5),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(1.9,tree_y,-18.2),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.4,tree_y,-8.1),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.4,tree_y,-62.5),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(1.1,tree_y,-53),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	o.ObjType_Vegetation(ID=6,pos=(-1.5,tree_y,-54),sca=tree_sc,rot=(0,180,0),col=tree_cl)
+	del tree_sc,tree_y,tree_cl
 	#mushroom
-	o.ObjType_Deco(ID=15,pos=(.12,1,-63.2),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=14,pos=(-1.2,1,-55.9),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=15,pos=(-.9,1,-14.4),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=14,pos=(1.2,1,-15.6),col=color.white,sca=.085,rot=(-90,45,0))
+	o.ObjType_Vegetation(ID=4,pos=(.12,1,-63.2),col=color.white,sca=.6,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=3,pos=(-1.2,1,-55.9),col=color.white,sca=.6,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=4,pos=(-.9,1,-14.4),col=color.white,sca=.6,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=3,pos=(1.2,1,-15.6),col=color.white,sca=.6,rot=(0,45,0))
 	#jungle bush 3d
-	o.ObjType_Deco(ID=16,pos=(-2.1,1,-14),sca=.0006,rot=(-90,0,-10),col=color.white,UL=True)
-	o.ObjType_Deco(ID=16,pos=(2.3,1,-14),sca=.0006,rot=(-90,0,-10),col=color.white,UL=True)
-	o.ObjType_Deco(ID=16,pos=(-2.1,1.75,-14),sca=.0006,rot=(-90,0,-10),col=color.white,UL=True)
-	o.ObjType_Deco(ID=16,pos=(2.3,1.75,-14),sca=.0006,rot=(-90,0,-10),col=color.white,UL=True)
-	o.ObjType_Deco(ID=16,pos=(-2.1,2.5,-14),sca=.0006,rot=(-90,0,-10),col=color.white,UL=True)
-	o.ObjType_Deco(ID=16,pos=(2.3,2.5,-14),sca=.0006,rot=(-90,0,-10),col=color.white,UL=True)
+	bush_sc=.025
+	o.ObjType_Vegetation(ID=1,pos=(-2.1,1,-14),sca=bush_sc,rot=(0,180,-10),col=color.white,UL=True)
+	o.ObjType_Vegetation(ID=1,pos=(2.3,1,-14),sca=bush_sc,rot=(0,180,-10),col=color.white,UL=True)
+	o.ObjType_Vegetation(ID=1,pos=(-2.1,1.75,-14),sca=bush_sc,rot=(0,180,-10),col=color.white,UL=True)
+	o.ObjType_Vegetation(ID=1,pos=(2.3,1.75,-14),sca=bush_sc,rot=(0,180,-10),col=color.white,UL=True)
+	o.ObjType_Vegetation(ID=1,pos=(-2.1,2.5,-14),sca=bush_sc,rot=(0,180,-10),col=color.white,UL=True)
+	o.ObjType_Vegetation(ID=1,pos=(2.3,2.5,-14),sca=bush_sc,rot=(0,180,-10),col=color.white,UL=True)
+	del bush_sc
 	#pillar
-	plc=color.rgb32(200,230,140)
-	o.ObjType_Deco(ID=2,pos=(.7,.5,-60.5),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(.8,.5,-56.8),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(1.2,.5,-50),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(-1,.5,-47),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(1.1,.5,-44),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(-1.2,.5,-42),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(1.2,.5,-41),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(-1.2,.5,-39),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(.8,.5,-31.7),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(1.5,.5,-21),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(-.3,.5,-19),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(.8,.5,-8),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(-.9,.5,-3.1),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(-1,.5,18.5),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	o.ObjType_Deco(ID=2,pos=(1,.5,17),sca=.2,rot=(-90,45,0),col=plc,htb=False)
-	del plc
+	plc=color.rgb32(170,180,170)
+	pillar_scale=.425
+	o.ObjType_Deco(ID=0,pos=(.7,.5,-60.5),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(.8,.5,-56.8),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(1.2,.5,-50),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(-1,.5,-47),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(1.1,.5,-44),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(-1.2,.5,-42),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(1.2,.5,-41),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(-1.2,.5,-39),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(.8,.5,-31.7),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(1.5,.5,-21),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(-.3,.5,-19),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(.8,.5,-8),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(-.9,.5,-3.1),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(-1,.5,18.5),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	o.ObjType_Deco(ID=0,pos=(1,.5,17),sca=pillar_scale,rot=(0,45,0),col=plc,htb=False)
+	del plc,pillar_scale
 	#platform
 	dz=-64
 	dy=.5
@@ -153,11 +156,12 @@ def load_object():
 	o.ObjType_Movable(ID=0,pos=(-2,1,-6),ptm=0)
 	o.ObjType_Movable(ID=0,pos=(0,1,14),ptm=2,drc=1,rng=2,pts=1,ptw=2)
 	o.ObjType_Corridor(ID=0,pos=(0,1,-13))
-	o.ObjType_Deco(ID=0,pos=(-1.1,1.2,-11.9),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
-	o.ObjType_Deco(ID=0,pos=(1.1,1.2,-11.9),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
-	o.ObjType_Deco(ID=0,pos=(-1.1,1.2,-14.2),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
-	o.ObjType_Deco(ID=0,pos=(1.1,1.2,-14.2),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
-	o.EndRoom(pos=(1,2.4,26.2),c=color.rgb32(160,180,160))
+	
+	o.ObjType_Vegetation(ID=0,pos=(-1.1,1.2,-11.9),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
+	o.ObjType_Vegetation(ID=0,pos=(1.1,1.2,-11.9),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
+	o.ObjType_Vegetation(ID=0,pos=(-1.1,1.2,-14.2),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
+	o.ObjType_Vegetation(ID=0,pos=(1.1,1.2,-14.2),sca=(2,1),rot=(0,0,0),col=color.rgb32(0,170,0))
+	o.EndRoom(pos=(-1,2.4,26.2),c=color.rgb32(160,180,160))
 def load_crate():
 	CRP=1.16
 	if not st.level_index in st.COLOR_GEM:
@@ -253,22 +257,21 @@ def load_npc():
 	n.Butterfly(pos=(-2,1.6,-.2),typ=5,rng=1)
 	n.Butterfly(pos=(200,.8,-2.5),typ=4,rng=1)
 	n.Butterfly(pos=(0,1.6,-4),typ=2,rng=1)
-	n.spawn(ID=20,POS=(-1.8,1,.9),PTH=[(-2.2,1,.9),(-1.8,1,0),(-2.2,1,-.9),(-1.8,1,-1.8),(-2.2,1,-2.7),(-2,1,-3.6)])
-	n.spawn(ID=20,POS=(-1.5,1,-36.1),PTH=[(-1.5,1,-36),(-1.5,1,-37)])
+	n.spawn(ID=23,POS=(-1.8,1,.9),PTH=[(-2.2,1,.9),(-1.8,1,0),(-2.2,1,-.9),(-1.8,1,-1.8),(-2.2,1,-2.7),(-2,1,-3.6)])
+	n.spawn(ID=23,POS=(-1.5,1,-36.1),PTH=[(-1.5,1,-36),(-1.5,1,-37)])
 
 ## bonus level / gem path
 def bonus_zone():
+	trcol=color.rgb32(150,150,150)
 	o.BonusPlatform(pos=(12,-36.2,U))
-	o.ObjType_Water(pos=(0,-37.5,0),sca=(48,32),txs=(48*2,32*2),al=1,col=color.rgb32(180,180,180),rot=(0,0,0),spd=8)
-	o.ObjType_Deco(ID=1,pos=(.3,-36.6,-1.75),sca=.018,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(3.5,-36.5,-1.75),sca=.017,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(6.6,-36.6,-1.75),sca=.018,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(10.5,-36.5,-1.75),sca=.017,rot=(-90,0,0))
-	for w in range(2):
-		o.ObjType_Wall(ID=0,pos=(0+w*14,-37,2),ro_y=90,sca=.02,col=color.rgb32(160,190,160))
-	del w
-	for bbss in range(12):
-		o.ObjType_Deco(ID=16,pos=(-1+bbss*1.6,-34.1,-2.8),sca=.001,rot=(-90,0,0),col=color.white,UL=True)
+	o.ObjType_Water(pos=(0,-37.5,0),sca=(48,32),txs=(48*2,32*2),al=1,col=trcol,rot=(0,0,0),spd=8)
+	o.ObjType_Vegetation(ID=6,pos=(.3,-37,-1.75),sca=1,rot=(0,180,0),col=trcol)
+	o.ObjType_Vegetation(ID=6,pos=(3.5,-36.9,-1.75),sca=1,rot=(0,180,0),col=trcol)
+	o.ObjType_Vegetation(ID=6,pos=(6.6,-37,-1.75),sca=1,rot=(0,180,0),col=trcol)
+	o.ObjType_Vegetation(ID=6,pos=(10.5,-36.9,-1.75),sca=1,rot=(0,180,0),col=trcol)
+	del trcol
+	o.ObjType_Wall(ID=0,pos=(-4,-37,2),ro_y=90,sca=.15,col=color.rgb32(180,185,180))
+	o.ObjType_Wall(ID=0,pos=(-4+17,-37,2),ro_y=90,sca=.15,col=color.rgb32(180,185,180))
 	bnh=-37
 	o.spw_block(p=(.35,bnh,U),vx=[2,1],ID=0,sca=(.5,.5,.2))
 	o.spw_block(p=(3,bnh,U),vx=[2,1],ID=0,sca=(.5,.5,.2))
@@ -278,10 +281,8 @@ def bonus_zone():
 	mt.crate_row(ID=1,POS=(4,-34,U),WAY=2,CNT=4)
 	mt.crate_wall(ID=1,POS=(1,-36.5+.16,U),CNT=[1,3])
 	mt.crate_wall(ID=2,POS=(6,-36.5+.16,U),CNT=[2,2])
-	
 	mt.box_double_mixxed(POS=(10,-36.5+.16,U),ID=(8,1))
 	c.spawn(ID=0,p=(10,-36.5+.16+.32*2,U))
-	
 	mt.bounce_twin(POS=(10.9,-36.5+.16,U),CNT=1)
 	c.spawn(ID=4,p=(9,-36.5+.16,U))
 	del bnh
@@ -291,7 +292,7 @@ def bonus_zone():
 def gem_zone():
 	o.ObjType_Water(pos=(220,-1,0),sca=(50,12),txs=(50*2,12*2),al=1,col=color.rgb32(190,190,190),rot=(0,0,0),spd=8)
 	for w in range(4):
-		o.ObjType_Wall(ID=0,pos=(195+w*14,1,1.5),ro_y=90,sca=.02)
+		o.ObjType_Wall(ID=0,pos=(195+w*17,1,1.5),ro_y=90,sca=.15,col=color.rgb32(0,140,160))
 	del w
 	o.spw_block(ID=0,p=(199.5,0,-3),vx=[2,2])
 	o.spw_block(ID=0,p=(202,.5,-2),vx=[1,1])
@@ -317,13 +318,13 @@ def gem_zone():
 	o.spw_block(ID=0,p=(234,2,-2),vx=[4,1])
 	o.spw_block(ID=0,p=(234,1,-2),vx=[4,1])
 	#deco
-	o.ObjType_Deco(ID=14,pos=(200.7,.5,-3.3),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=15,pos=(205,1,-1.7),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=15,pos=(234,3.5,-1.7),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=14,pos=(235,3.5,-1.7),col=color.white,sca=.085,rot=(-90,45,0))
-	o.ObjType_Deco(ID=1,pos=(210.6,2.8,-1),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(219.2,2.3,-1),sca=.0175,rot=(-90,0,0))
-	o.ObjType_Deco(ID=1,pos=(236.2,3.8,-1),sca=.0175,rot=(-90,0,0))
+	o.ObjType_Vegetation(ID=3,pos=(200.7,.5,-3.3),col=color.white,sca=.5,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=3,pos=(205,1,-1.7),col=color.white,sca=.5,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=3,pos=(234,3.5,-1.7),col=color.white,sca=.5,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=4,pos=(235,3.5,-1.7),col=color.white,sca=.5,rot=(0,45,0))
+	o.ObjType_Vegetation(ID=6,pos=(210.6,2.1,-1),sca=1,rot=(0,180,0),col=color.rgb32(160,160,160))
+	o.ObjType_Vegetation(ID=6,pos=(219.2,1.5,-1),sca=1,rot=(0,180,0),col=color.rgb32(160,160,160))
+	o.ObjType_Vegetation(ID=6,pos=(236.2,3.1,-1),sca=1,rot=(0,180,0),col=color.rgb32(160,160,160))
 	#npc
 	n.spawn(ID=0,POS=(204.9,1,-2))
 	n.spawn(ID=0,POS=(214,2.2,-2),RNG=.2)
@@ -334,4 +335,4 @@ def gem_zone():
 	mt.wumpa_row(POS=(209,1.8,-2),CNT=4,WAY=2)
 	mt.wumpa_row(POS=(230.6,2.7,-2),CNT=3,WAY=0)
 	mt.wumpa_row(POS=(233.7,3.7,-2),CNT=4,WAY=0)
-	o.GemPlatform(pos=(237.8,3.75,-2),t=GEM_VNUM)
+	o.GemPlatform(pos=(237.8,3.75,-2),ID=GEM_VNUM)

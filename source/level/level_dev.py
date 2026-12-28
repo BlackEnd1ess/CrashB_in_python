@@ -29,24 +29,24 @@ def map_setting():
 def start_load():
 	load_crate()
 	load_object()
-	load_wumpa()
-	#load_npc()
+	#load_wumpa()
+	load_npc()
 	map_setting()
 
 ##for youtube and git
 def presentation():
-	item.GemStone(pos=(-.8,.3,6.2),c=0)
-	item.GemStone(pos=(-.8,.3+.225,6.6),c=1)
-	item.GemStone(pos=(-.8,.3+.51,7),c=3)
-	item.GemStone(pos=(-.4,.3,6.2),c=2)
-	item.GemStone(pos=(-.4,.3+.225,6.6),c=4)
-	item.GemStone(pos=(-.4,.3+.45,7),c=5)
+	item.GemStone(pos=(-.8,.3,6.2),ID=0)
+	item.GemStone(pos=(-.8,.3+.225,6.6),ID=1)
+	item.GemStone(pos=(-.8,.3+.51,7),ID=3)
+	item.GemStone(pos=(-.4,.3,6.2),ID=2)
+	item.GemStone(pos=(-.4,.3+.225,6.6),ID=4)
+	item.GemStone(pos=(-.4,.3+.45,7),ID=5)
 	item.EnergyCrystal(pos=(.2,.6,7))
 	item.ExtraLive(pos=(-3.8,.3,7))
 	item.TimeTrialClock(pos=(-3.8,.6,7))
-	item.TimeRelic(pos=(.6,-.3,7),rank=0)
-	item.TimeRelic(pos=(.6,.2,7),rank=1)
-	item.TimeRelic(pos=(.6,.7,7),rank=2)
+	item.TimeRelic(pos=(.7,.2,7),rank=0)
+	item.TimeRelic(pos=(1,.4,7.3),rank=1)
+	item.TimeRelic(pos=(1.3,.2,7),rank=2)
 	c.spawn(ID=0,p=(-3,.16,7))
 	c.spawn(ID=1,p=(-3,.16+.32,7))
 	c.spawn(ID=2,p=(-3,.16+.32*2,7))
@@ -66,43 +66,41 @@ def presentation():
 	c.spawn(ID=15,p=(-3+1.6,.16,7),m=1,l=1)
 	c.spawn(ID=15,p=(-3+1.6,.16+.32,7),m=1,l=2)
 	c.spawn(ID=15,p=(-3+1.6,.16+.32*2,7),m=1,l=3)
-	o.BonusPlatform(pos=(0,.15,4))
-	o.BonusPlatform(pos=(1.3,.15,4),ID=1)
-	o.PseudoGemPlatform(pos=(0,.3,2),t=1)
-	o.PseudoGemPlatform(pos=(.8,.3,2),t=2,na=True)
-	o.PseudoGemPlatform(pos=(1.6,.3,2),t=3)
-	o.PseudoGemPlatform(pos=(.4,.3,2.8),t=4,na=True)
-	o.PseudoGemPlatform(pos=(1.2,.3,2.8),t=5)
+	o.SkullPlatform(pos=(-1.4,.25,5.2),ID=0)
+	o.SkullPlatform(pos=(.1,.25,5.2),ID=1)
+	o.SkullPlatform(pos=(1.4,.25,5.2),ID=2)
+	
+	o.BonusPlatform(pos=(-1.4,.15,4),ID=0)
+	o.BonusPlatform(pos=(0,.15,4),ID=1)
+	o.BonusPlatform(pos=(1.4,.15,4),ID=2)
+	o.BonusPlatform(pos=(2.8,.15,4),ID=3)
+	
+	o.PseudoGemPlatform(pos=(0,.3,2),ID=1)
+	o.PseudoGemPlatform(pos=(.8,.3,2),ID=2)
+	o.PseudoGemPlatform(pos=(1.6,.3,2),ID=3)
+	o.PseudoGemPlatform(pos=(.4,.3,2.8),ID=4)
+	o.PseudoGemPlatform(pos=(1.2,.3,2.8),ID=5)
 
 def load_object():
+	dg.FallingZone(pos=(0,-2,0),s=(64,.1,64),v=True)
 	Entity(model='cube',scale=(16,1,16),y=-.5,texture_scale=(16,16),collider='box',texture='white_cube',alpha=1)
 	o.StartRoom(pos=(0,0,-8.1))
-	o.EndRoom(pos=(2,2,12.),c=color.rgb32(180,200,200))
-	#dg.LandMine(pos=(0,0,-2),push_y=1,push_z=-1)
-	#dg.TikkiSculpture(pos=(0,0,0),spd=3,wait=.5)
-	#o.LoosePlatform(pos=(0,.5,0),t=0)
-	#o.LoosePlatform(pos=(1,.5,0),t=1)
-	#dg.Hive(pos=(0,0,0),bMAX=4,bID=12,typ=0)
-	#dg.Hive(pos=(2,0,0),bMAX=4,bID=12,typ=1)
-
+	#dg.DeathSmasher(pos=(0,1.4,1),typ=0,turn=1,speed=2)
+	#dg.DeathSmasher(pos=(2,1.4,1),typ=1,turn=1,speed=2)
+	#dg.DeathSmasher(pos=(3,1.4,1),typ=2,turn=1,speed=2)
+	#o.ObjType_Block(ID=1,pos=(0,-.5,0),sca=(2,.5,1),is_slippery=True)
+	#dg.Role(pos=(0,0,0),rng=2,spd=2,delay=1)
+	#presentation()
 def load_crate():
 	CZ=0
-	#mt.crate_block(ID=0,POS=(-3,.16,-2),CNT=[20,4,1])
-	#mt.crate_block(ID=0,POS=(-3,.16,6),CNT=[20,4,1])
-	#mt.crate_block(ID=1,POS=(0,.16,-2+.32*4),CNT=[1,21,1])
-	#mt.crate_block(ID=5,POS=(0,.16,-3.5),CNT=[1,1,1])
-	#mt.crate_block(ID=2,POS=(-.5,.16,-2+.32),CNT=[20,5,2])
-	mt.box_double_mixxed(POS=(0,.16,0),ID=(8,1))
-	c.spawn(ID=0,p=(0,+.16+.32*2,0))
+	#mt.crate_block(ID=1,POS=(0,.16,CZ),CNT=[1,1,2])
 	
-	c.spawn(ID=12,p=(1,1.4,0))
-	#c.spawn(ID=3,p=(1,.16,0))
-	#c.spawn(ID=7,p=(-1,.16,0))
-	#c.spawn(ID=8,p=(-.5,.16,0))
-	#c.spawn(ID=9,p=(0,.16,0))
-	#c.spawn(ID=10,p=(.5,.16,0))
+	#c.spawn(ID=8,p=(0,.16,CZ))
+	#c.spawn(ID=1,p=(0,.16+.32,CZ))
+	#c.spawn(ID=0,p=(0,.16+.64,CZ))
 	
-	#mt.box_wall_mixxed(POS=(0,.16,0),ID=(1,4))
+	c.spawn(ID=11,p=(0,.16,CZ))
+	
 	#mt.crate_block(ID=0,POS=(-7.5,.16,CZ),CNT=[3,3,1])
 	#mt.crate_block(ID=0,POS=(-7.5,.16,CZ+.32),CNT=[3,2,2])
 	#mt.crate_block(ID=0,POS=(-7.5,.16,CZ+.64),CNT=[3,1,3])
@@ -129,7 +127,8 @@ def load_crate():
 def load_wumpa():
 	mt.wumpa_plane(POS=(2,.25,0),CNT=[3,3])
 def load_npc():
-	n.spawn(ID=16,POS=(0,0,0))
+	NA=19
+	n.spawn(ID=NA,POS=(0,0,4),RNG=2,DRC=0,SPD=2,DELAY=2)
 
 ## bonus level / gem path
 def bonus_zone():

@@ -12,7 +12,7 @@ BE=f'{sfx_db.NPC[5]}.wav'
 MC='res/music/'
 SF='res/snd/'
 
-BLD_ROLL=f'{SF}/{sfx_db.OBJECT[17]}.wav'#boulder roll
+BLD_ROLL=f'{SF}/{sfx_db.OBJECT[16]}.wav'#boulder roll
 TC=f'{SF}{sfx_db.CRATE[7]}.wav'#tnt box
 dd=1.2
 vq=.05
@@ -72,9 +72,9 @@ def crate_audio(ID,pit=1):
 		return
 	st.br_sn=.1 if ID == 2 else 0
 	st.ex_sn=.1 if ID == 9 else 0
-	st.ni_sn=.001 if ID == 10 else 0
+	st.ni_sn=.01 if ID == 10 else 0
 	ca=Audio(f'{SF}{sfx_db.CRATE[ID]}.wav',pitch=pit,volume=se.SFX_VOLUME*2,add_to_scene_entities=False)
-	destroy(ca,delay=ca.length+vq)
+	destroy(ca,delay=ca.length+vq*2)
 
 ## NPC SFX
 def npc_audio(ID,pit=1,vol=None):

@@ -11,6 +11,29 @@ sn=sound
 cc=_core
 LC=_loc
 
+fpl='res/pc/'
+crash_animation={0:f'{fpl}crash_idle.glb',
+				1:f'{fpl}crash_run.glb',
+				2:f'{fpl}crash_ice_start.glb',
+				3:f'{fpl}crash_ice_stop.glb',
+				4:f'{fpl}crash_jump_up.glb',
+				5:f'{fpl}crash_spin.glb',
+				6:f'{fpl}crash_land.glb',
+				7:f'{fpl}crash_fall.glb',
+				8:f'{fpl}crash_flip.glb',
+				9:f'{fpl}crash_belly_smash.glb',
+				10:f'{fpl}crash_belly_land.glb',
+				11:f'{fpl}crash_standup.glb',
+				12:f'{fpl}crash_stun_fly.glb',
+				13:f'{fpl}crash_push_back.glb',
+				#death animation
+				14:f'{fpl}crash_death_angel.glb',
+				15:f'{fpl}crash_death_water.glb',
+				16:f'{fpl}crash_death_fire.glb',
+				17:f'{fpl}crash_death_electric.glb',
+				18:f'{fpl}crash_death_sting.glb',
+				19:f'{fpl}crash_death_buried.glb'}
+
 class pShadow(Entity):## shadow point
 	def __init__(self):
 		s=self
@@ -33,7 +56,11 @@ class pShadow(Entity):## shadow point
 					if s.y != kx.y+s.box_cover_y:
 						s.y=kx.y+s.box_cover_y
 					return
-				s.y=krf.world_point.y+.01
+				if not LC.ACTOR.landed:
+					s.y=krf.world_point.y+.01
+					return
+				if LC.ACTOR.air_time <= 0:
+					s.y=LC.ACTOR.y+.01
 		else:
 			if s.visible:
 				s.visible=False
@@ -48,16 +75,16 @@ class CrashB(Entity):##player
 		super().__init__(scale=(.3,.5,.3),position=pos,collider='box',unlit=False)
 		s.collider=BoxCollider(s,center=Vec3(0,.625,0))
 		cc.set_val(s)
-		an.set_crash_animation(s,sca=.0028,fps=20)
+		an.load_glb_mem_list(s,fps=20,sca=(.0028,.0028-.001,.0028),lst=crash_animation)
 		WarpRingEffect()
 		pShadow()
 		s.KEY_ACT={sg.MNU_KEY:lambda:cc.game_pause(),sg.JMP_KEY:lambda:s.check_jump(),sg.IFC_KEY:lambda:cc.show_status_ui(),sg.ATK_KEY:lambda:s.spin_attack(),sg.BLY_KEY:lambda:s.belly_smash(),sg.FWD_KEY:lambda:setattr(s,'CMS',2.9),sg.BCK_KEY:lambda:setattr(s,'CMS',3.6)}
 		if sg.debg:
 			debg.PlayerDBG()
-			s.dev_act={sg.DEV_WARP:lambda:setattr(s,'position',(5.2,3,11)),
+			s.dev_act={sg.DEV_WARP:lambda:setattr(s,'position',(200,3,-3)),
 						sg.DEV_INFO:lambda:_debug_.complete_level(),
-						sg.DEV_COLL:_debug_.complete_level,
-						sg.DEV_INFO:lambda:_debug_.pos_info(s),
+						sg.DEV_COLL:_debug_.check_glb_texture_memory,
+						#sg.DEV_INFO:lambda:_debug_.pos_info(s),
 						sg.DEV_ECAM:lambda:_debug_.editor_modus(),
 						sg.DEV_TERM:lambda:_debug_.dev_console()}
 		LC.IGNORE.append(s)
@@ -166,6 +193,7 @@ class CrashB(Entity):##player
 					dsn[s.dth_cause]()
 			if s.dth_cause == 8:
 				s.y=s.burr_y
+			#		14:angel, 15:water, 16:fire, 17:electric, 18: stung, 19: buried
 			an.c_animation({2:14,3:15,4:16,6:17,7:18,8:19}[s.dth_cause])
 		if s.dth_cause == 5:
 			s.visible=False

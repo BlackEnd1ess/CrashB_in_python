@@ -6,7 +6,7 @@ import environment
 debg_color=color.rgb32(180,180,180)
 debg_hitbox=False#show hitbox
 debg_xray=False#show boxes and npc's through walls (alway_on_top)
-debg_gm=False#god mode
+debg_gm=True#god mode
 debg=True#debug info
 
 ## keyboard bindings
@@ -27,8 +27,8 @@ DEV_ECAM='e'#		edior camera
 DEV_TERM='j'#		#python terminal
 
 ## global volume
-MUSIC_VOLUME=1
-SFX_VOLUME=1
+MUSIC_VOLUME=0
+SFX_VOLUME=.5
 
 ## window
 def load():

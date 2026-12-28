@@ -1,11 +1,10 @@
-from animation import set_glb_value,set_glb_frame,set_glb_color,set_memory_glb_value,set_switch_glb_value
 from ursina import Entity,Text,Vec3,color,load_texture,scene,invoke,camera
+from animation import set_glb_frame,set_glb_color,set_memory_glb_value
 import status,_loc,time,random,_core,math
 from ursina.ursinastuff import destroy
 from sound import pc_audio,obj_audio
-from math import sin,radians,cos
+from math import sin,radians,cos,tau
 
-trpv='res/objects/ev/teleport/warp_effect'
 ef='res/effects/'
 q='quad'
 
@@ -19,21 +18,30 @@ def spawn_glitter(pos,cnt):
 	del ggt
 
 class WarpVortex(Entity):
-	def __init__(self,pos,sca,drc,col):
+	def __init__(self,pos,col):
 		s=self
-		super().__init__(model=f'{trpv}.ply',texture=f'{trpv}.png',name='wvpx',position=pos,color=col,scale=sca,rotation_x=90,alpha=.5,unlit=False)
-		s.spd=600
-		s.drc=drc
-		del pos,sca,drc,col,s
+		super().__init__(name='wvpx',position=pos,color=col,scale=0)
+		self.particles=[Entity(model=q,texture=LC.snow_particle[0],scale=0,name=s.name,position=s.position,unlit=False) for _ in range(50)]
+		for m in tuple(self.particles):
+			m.scale=random.uniform(.05,.1)
+			m.y=s.y+random.uniform(-.3,.3)
+			m.color=color.rgb32(255,220,0)
+			m.cx,m.cy,m.cz=m.position
+			m.rise_spd=random.uniform(.2,.3)
+			m.radius=random.uniform(1,1.2)
+			m.height=random.uniform(0,tau)
+			m.angle=random.uniform(0,360)
+			m.spd=random.uniform(160,170)
+		del pos,col,s
 	def update(self):
 		if st.gproc():
 			return
-		if LC.ACTOR.indoor > 0:
-			s=self
-			if s.drc == 1:
-				s.rotation_y+=time.dt*s.spd
-				return
-			s.rotation_y-=time.dt*s.spd
+		for lt in tuple(self.particles):
+			lt.angle=(lt.angle+lt.spd*time.dt)%360
+			lt.height=(lt.height+lt.rise_spd*time.dt)%tau
+			lt.x=lt.cx+sin(radians(lt.angle))*lt.radius
+			lt.z=lt.cz+cos(radians(lt.angle))*lt.radius
+			lt.y=lt.cy+(1-cos(lt.height))*.6
 
 class WaterDrips(Entity):
 	def __init__(self,pos,sca,rot):
@@ -52,7 +60,7 @@ class WaterDrips(Entity):
 		cc.set_instance_texture(s,LC.drp_texture[int(s.frm)])
 		cc.incr_frm(s,s.spd)
 
-class ExclamationMark(Entity):
+class ExclamationMark(Entity):##mem
 	def __init__(self,pos,ID):
 		super().__init__(model=q,texture=ef+'trigger.png',position=pos,scale=(.15,.2),unlit=False)
 		self.vnum=ID
@@ -75,8 +83,8 @@ class ExclamationMark(Entity):
 
 ##aku typ 2 floating effect
 class Sparkle(Entity):
-	def __init__(self,pos):
-		super().__init__(model=q,texture=f'{ef}sparkle.png',position=pos,scale=.04,color=color.gold,unlit=False)
+	def __init__(self,pos):##mem
+		super().__init__(model=q,texture=LC.sparkle_texture,position=pos,scale=.04,color=color.gold,unlit=False)
 		self.mode=0
 		del pos
 	def update(self):
@@ -94,8 +102,8 @@ class Sparkle(Entity):
 
 ##aku box break effect
 class GlitterStar(Entity):
-	def __init__(self,pos):
-		super().__init__(model=q,texture=f'{ef}sparkle.png',position=pos,scale=.01,color=color.yellow,unlit=False)
+	def __init__(self,pos):##mem
+		super().__init__(model=q,texture=LC.sparkle_texture,position=pos,scale=.01,color=color.yellow,unlit=False)
 		del pos
 	def update(self):
 		if st.gproc():
@@ -107,10 +115,10 @@ class GlitterStar(Entity):
 
 class GemFirework(Entity):
 	def __init__(self,col,pos):
-		self.glb_model=f'{ef}firework/firework.glb'
-		super().__init__(scale=.5,rotation_y=60,position=pos,color=col,unlit=False)
-		set_glb_value(self,fps=20,sca=.0125)
-		set_glb_color(self,col=self.color,UNLIT=True,brightness=2)
+		super().__init__(scale=.5,rotation_y=60,position=pos)
+		set_memory_glb_value(self,fps=20,sca=.0015,model=f'{ef}firework/firework.glb')
+		set_glb_color(self,col=col,UNLIT=False,brightness=2)
+		del pos,col
 	def refr_anim(self):
 		s=self
 		s.new_index+=time.dt*s.fps
@@ -139,9 +147,8 @@ class JumpDust(Entity):
 class WarpRingEffect(Entity):
 	def __init__(self):
 		s=self
-		s.glb_model=f'{ef}warp_rings/warp_rings.glb'
 		super().__init__(position=LC.ACTOR.position,color=color.white,alpha=.9,unlit=False)
-		set_glb_value(s,fps=40,sca=.00125)
+		set_memory_glb_value(s,fps=40,sca=.00125,model=f'{ef}warp_rings/warp_rings.glb')
 		set_glb_color(s,col=s.color,UNLIT=False,brightness=2)
 		s.activ=False
 		s.max_rings=7
@@ -197,12 +204,28 @@ class TrialTimeStopInfo(Entity):
 class PressureWave(Entity):
 	def __init__(self,pos,col):
 		s=self
-		super().__init__(position=pos)
-		set_memory_glb_value(s,fps=16,sca=.001,model=LC.explode_wave_anim)
-		set_glb_color(s,col=col,UNLIT=False,brightness=1.5)
-		s.y+=random.uniform(-.1,.1)
-		s.alpha=.75
+		super().__init__(position=pos,scale=.5)
+		set_memory_glb_value(s,fps=18,sca=.002,model=f'{ef}impact_wave/impact_wave.glb')
+		set_glb_color(s,col=col,UNLIT=False,brightness=2)
+		s.y+=random.uniform(-.01,.01)
 		del pos,col,s
+	def refr_anim(self):
+		s=self
+		s.new_index+=time.dt*s.fps
+		if s.new_index >= len(s.frames):
+			destroy(s)
+			return
+		set_glb_frame(s)
+	def update(self):
+		if st.gproc():
+			return
+		self.refr_anim()
+
+class ExplosionEffect(Entity):
+	def __init__(self,pos,col):
+		super().__init__(position=pos,scale=.5)
+		set_memory_glb_value(self,fps=20,sca=.002,model=f'{ef}explosion/explosion.glb')
+		set_glb_color(self,col=col,UNLIT=False,brightness=1.75)
 	def refr_anim(self):
 		s=self
 		s.new_index+=time.dt*s.fps
@@ -219,9 +242,8 @@ class JungleLeaf(Entity):
 	def __init__(self,pos,sca,typ,col=color.white):
 		if typ > 1:
 			typ=random.randint(0,1)
-		self.glb_model=f'res/objects/l1/leaf/{typ}.glb'
 		super().__init__(position=pos,scale=sca)
-		set_glb_value(self,fps=0,sca=.001)
+		set_memory_glb_value(self,fps=0,sca=.001,model=f'res/objects/l1/leaf/{typ}.glb')
 		set_glb_color(self,col=col,UNLIT=True,brightness=2)
 		self.fall_speed=.25
 		self.wait=random.uniform(.75,2)
@@ -259,20 +281,11 @@ class JungleLeaf(Entity):
 		s.fall_down()
 
 class Fireball(Entity):
-	def __init__(self,cr):
-		s=self
-		if cr.name in ('ldmn','wtmn'):
-			nC=color.orange
-		elif cr.name == 'toxic_barrel':
-			nC=color.blue
-		elif cc.is_box(cr) and cr.vnum == 12:
-			nC=color.green
-		else:
-			nC=color.red
-		super().__init__(model=q,texture=LC.explode_anim_texture[0],position=(cr.x,cr.y+.1,cr.z+random.uniform(-.1,.1)),color=nC,scale=.75,unlit=False)
-		PressureWave(pos=s.position,col=nC)
-		s.ex_step=0
-		del cr,nC,s
+	def __init__(self,pos,col=color.orange):
+		super().__init__(model=q,texture=LC.explode_anim_texture[0],position=(pos[0],pos[1]+.1,pos[2]+random.uniform(-.1,.1)),color=col,scale=.75,unlit=False)
+		PressureWave(pos=self.position,col=col)
+		self.ex_step=0
+		del pos,col
 	def update(self):
 		if st.gproc():
 			return
@@ -290,7 +303,7 @@ class LightFire(Entity):
 			LC.fre_texture=[load_texture(f'res/effects/fire/fire_{cbx}.png') for cbx in range(31+1)]
 		super().__init__(model=q,texture=LC.fre_texture[0],name='lgtfr',position=pos,scale=.4,unlit=False)
 		s.max_frm=len(LC.fre_texture)-1
-		s.spd=12
+		s.spd=16
 		s.frm=0
 		del pos,s
 	def update(self):
@@ -326,7 +339,7 @@ class FireThrow(Entity):
 
 class ElectroBall(Entity):
 	def __init__(self,pos,height):##mem
-		super().__init__(model=q,texture=f'{ef}sparkle.png',name='eball',position=pos,scale=.9,collider='box',color=color.rgb32(0,60,255),unlit=False,alpha=.75)
+		super().__init__(model=q,texture=LC.sparkle_texture,name='eball',position=pos,scale=.9,collider='box',color=color.rgb32(0,60,255),unlit=False,alpha=.75)
 		self.spawn_y=self.y
 		self.height=height
 		del pos,height

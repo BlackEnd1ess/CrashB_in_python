@@ -87,7 +87,8 @@ NPC={0:'npc_plant_bite',
 	19:'npc_bird_alert',
 	20:'npc_bird_fly',
 	21:'npc_penguin_spin',
-	22:'npc_penguin_shake'}
+	22:'npc_penguin_shake',
+	23:'npc_spitter_plant'}
 
 OBJECT={0:'obj_teleport_spawn',
 		1:'obj_room_door',

@@ -70,10 +70,11 @@ class Memorycard(Entity):
 class MusicInfo(Entity):
 	def __init__(self):
 		super().__init__()
-		self.info_text=Text('',font=fn,scale=2,position=(.35,-.45),color=color.cyan,parent=cu)
+		self.info_text=Text('',font=fn,scale=2,position=(.225,-.45),color=color.cyan,parent=cu)
+		self.music_info={0:'Crash Bandicoot 1',1:'Crash Bandicoot 2',2:'Crash Bandicoot 3',3:'Crash Bash'}
 	def update(self):
-		if self.info_text.text != f'Music Crash Bandicoot - {st.WARP_ROOM_MUSIC}':
-			self.info_text.text=f'WARP ROOM MUSIC - {st.WARP_ROOM_MUSIC}'
+		if self.info_text.text != f'ROOM MUSIC - {self.music_info[st.WARP_ROOM_MUSIC]}':
+			self.info_text.text=f'ROOM MUSIC - {self.music_info[st.WARP_ROOM_MUSIC]}'
 
 class SvSuccessInfo(Text):
 	def __init__(self):

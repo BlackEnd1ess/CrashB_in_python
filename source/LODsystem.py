@@ -7,6 +7,7 @@ LC=_loc
 
 ANIMATED=('ldmn','wtmn','toxic_barrel','jungle_leaf','jungle_bush','rmdr','mnks','loos','plnk','lgtfr')
 CORRIDOR='obj_type__corridor'
+VEGET='obj_type__vegetation'
 BLOCK='obj_type__block'
 SCENE='obj_type__scene'
 FLOOR='obj_type__floor'
@@ -107,10 +108,15 @@ class NPCRenderManager(Entity):
 			if not np:
 				self.npcs.remove(np)
 				continue
+			if hasattr(np,'vnum') and np.is_hitten:
+				continue
 			udv=self.check_distance(np)
 			if hasattr(np,'vnum') and np.vnum in (14,15):
 				if np.visible != udv:
 					np.visible=udv
+			elif np.name == 'HPP':
+				if not (np.locked or np.active):
+					np.enabled=udv
 			else:
 				if np.enabled != udv:
 					np.enabled=udv
@@ -134,7 +140,7 @@ class LevelSceneRenderManager(Entity):
 		self.dst_b=LC.RCB
 		self.tme=0
 		for mop in tuple(scene.entities):
-			if mop.name in (CORRIDOR,SCENE,FLOOR,WALL) or (mop.name == DECO and mop.vnum != 6) or mop.name == ROOM:
+			if mop.name in (CORRIDOR,SCENE,FLOOR,WALL,VEGET) or (mop.name == DECO and mop.vnum != 6) or mop.name == ROOM:
 				self.map_objects.append(mop)
 	def check_distance(self,mop):
 		return bool(abs(LC.ACTOR.x-mop.x) < self.dst_x and LC.ACTOR.z < mop.z+self.dst_b and mop.z < LC.ACTOR.z+self.dst_z)

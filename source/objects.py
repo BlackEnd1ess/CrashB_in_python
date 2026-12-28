@@ -3,8 +3,6 @@ import _core,status,item,sound,animation,player,_loc,settings,npc,ui,danger,rand
 from effect import WarpVortex,WaterDrips,JungleLeaf
 from ursina.shaders import unlit_shader
 from ursina.ursinastuff import destroy
-from panda3d.core import NodePath
-import gltf
 
 an=animation
 dg=danger
@@ -23,45 +21,48 @@ b='box'
 ##level block platforms ##
 block_sca_level={0:.5,1:.5,2:.35,3:.02,4:.03,5:(.5,.8,.5)}
 trhs={0:1,1:.985,2:.85,3:.501,4:.75,5:1}
-def spw_block(ID,p,vx,ro_y=0,typ=0,sca=None):
+def spw_block(ID,p,vx,ro_y=0,sca=None,col=color.white):
 	kg=block_sca_level[ID] if not sca else sca
 	for gbx in range(vx[0]):
 		for gbz in range(vx[1]):
-			ObjType_Block(ID=ID,pos=(p[0]+trhs[ID]*gbx,p[1],p[2]+trhs[ID]*gbz),sca=kg,ro_y=ro_y,typ=typ)
-	del p,vx,ID,gbx,gbz,ro_y,typ,kg
+			ObjType_Block(ID=ID,pos=(p[0]+trhs[ID]*gbx,p[1],p[2]+trhs[ID]*gbz),sca=kg,ro_y=ro_y,col=col)
+	del p,vx,ID,gbx,gbz,ro_y,kg,col
 
-mpk={0:'l1/block/block',
-	1:'l2/block/block',
-	2:'l3/tile/tile',
-	3:'l4/swr_tile/swr_tile',
-	4:'l5/block/block',
-	5:'l7/lab_ptf/lab_ptf'}
+mpk={0:f'{omf}l1/block/block',
+	1:f'{omf}l2/block/block',
+	2:f'{omf}l3/tile/tile',
+	3:f'{omf}l4/swr_tile/swr_tile',
+	4:f'{omf}l5/block/block',
+	5:f'{omf}l7/lab_ptf/lab_ptf',
+	6:f'{omf}l7/lab_ptf/lab_ptf_e',
+	7:f'{omf}l2/ice_block/ice_block',
+	8:'res/terrain/ice_ground'}
 class ObjType_Block(Entity):
-	def __init__(self,pos,ID,sca=0,ro_y=0,typ=0):
+	def __init__(self,pos,ID,sca=0,ro_y=0,col=color.white,is_slippery=False):
 		s=self
 		s.vnum=ID
-		super().__init__(model=f'{omf}{mpk[ID]}.obj',texture=f'{omf}{mpk[ID]}.png',position=pos,rotation_y=ro_y,scale=sca)
-		s.double_sided=ID in (1,3,4)
-		bl_c={0:lambda:setattr(s,'collider',b),
-			1:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(2,4,2))),
-			2:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(2.4,1,2.4),center=Vec3(0,-.1,0))),
-			3:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(25,4,25))),
-			4:lambda:setattr(s,'collider',BoxCollider(s,center=Vec3(0,-7.5,0),size=(25,15,25))),
-			5:lambda:setattr(s,'collider',b)}
-		bl_c[ID]()
-		if ID == 0 and typ == 1:
-			s.scale=(.5,.5,.3)
-		if ID == 5:
-			if typ == 1:
-				s.texture=f'{omf}{mpk[ID]}_e.png'
-			#temp collision landing fixx
-			if st.level_index == 7 and s.y > 4:
-				s.scale_y=1.2
+		if ID not in LC.block_textures:
+			LC.block_textures[ID]=load_texture(f'{mpk[ID]}.png')
+		s.block_tex=LC.block_textures[ID]
+		super().__init__(model=f'{mpk[ID]}.obj' if ID != 8 else 'cube',texture=s.block_tex,position=pos,rotation_y=ro_y,scale=sca,color=col,double_sided=bool(ID in (1,3,4)))
+		{0:lambda:setattr(s,'collider',b),
+		1:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(2,4,2))),
+		2:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(2.4,1,2.4),center=Vec3(0,-.1,0))),
+		3:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(25,4,25))),
+		4:lambda:setattr(s,'collider',BoxCollider(s,center=Vec3(0,-7.5,0),size=(25,15,25))),
+		5:lambda:setattr(s,'collider',b),
+		6:lambda:setattr(s,'collider',b),
+		7:lambda:setattr(s,'collider',b),
+		8:lambda:setattr(s,'collider',b)}[ID]()
+		s.is_slippery=is_slippery
 		if ID in (3,5):
 			s.matr='metal'
-		s.collider.visible=settings.debg_hitbox
-		del pos,sca,ro_y,typ,ID,bl_c,s
-
+		if ID in (5,6) and s.y > 4:
+			#level 7 temp height fixx landing
+			s.scale_y=1.2
+		if s.collider:
+			s.collider.visible=settings.debg_hitbox
+		del pos,sca,ro_y,ID,s,col
 
 ##platforms with dyncamic move func
 class ObjType_Movable(Entity):
@@ -69,19 +70,10 @@ class ObjType_Movable(Entity):
 		if drc > 1:
 			drc=1
 		s=self
-		if ID == 0:
-			if not LC.mptf_mesh_0:
-				LC.mptf_mesh_0=NodePath(gltf.load_model(f'{omf}l1/moss_platform/moss_platform.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		elif ID == 1:
-			if not LC.mptf_mesh_1:
-				LC.mptf_mesh_1=NodePath(gltf.load_model(f'{omf}l2/snow_platform/snow_platform.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		elif ID == 2:
-			if not LC.mptf_mesh_2:
-				LC.mptf_mesh_2=NodePath(gltf.load_model(f'{omf}l7/space_platform/space_platform.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
 		super().__init__(position=pos,name='mptf',scale=(.75,1,.75),rotation_y=180)
 		s.collider=BoxCollider(s,center=Vec3(0,-.5,0))
 		s.collider.visible=settings.debg_hitbox
-		an.set_memory_glb_value(s,fps=0,sca=.001 if ID != 2 else (.001,.00075,.001),model={0:LC.mptf_mesh_0,1:LC.mptf_mesh_1,2:LC.mptf_mesh_2}[ID])
+		an.set_memory_glb_value(s,fps=0,sca=.001 if ID != 2 else (.001,.00075,.001),model={0:f'{omf}l1/moss_platform/moss_platform.glb',1:f'{omf}l2/snow_platform/snow_platform.glb',2:f'{omf}l7/space_platform/space_platform.glb'}[ID])
 		an.set_glb_color(s,col=col,UNLIT=False,brightness=1.25)
 		s.target_pos=(s.x-rng,s.x+rng)
 		if drc == 1:
@@ -163,115 +155,114 @@ class ObjType_Movable(Entity):
 ##level side wall scenes ##
 def spawn_ice_wall(pos,cnt,d):
 	for icew in range(cnt):
-		ObjType_Scene(ID=2,pos=(pos[0],pos[1],pos[2]+icew*16.4),ro_y={0:90,1:-90}[d],sca=(.6,.5,.4),col=color.white)
+		ObjType_Scene(ID=2,pos=(pos[0],pos[1],pos[2]+icew*9.2),ro_y={0:180,1:0}[d],sca=(.5,.6,.6),col=color.white)
 	del pos,cnt,d,icew
 
-sds={0:'l1/grass_side/grass_sd',
-	1:'l1/tree/multi_tree',
-	2:'l2/snw_hill/sn_hill',
-	3:'l3/s_wall/s_wall',
-	4:'l3/t_wall/t_wall',
+sds={0:'l1/grass_side/grass_side',
+	1:'l1/multi_tree/multi_tree',
+	2:'l2/snow_side_hill/snow_side_hill',
+	3:'l3/river_side_wall/wall_right',
+	4:'l3/river_side_wall/wall_left',
 	5:'l3/bonus_scn/bonus_scn',
 	6:'l4/tunnel/tunnel',
 	7:'l4/escape/escape',
 	8:'l4/swr_ring/swr_ring',
 	9:'l5/ruins_scn/ruins_scn',
-	10:'l6/wall_side/wall_side',
-	11:'l6/tree_side/tree_side'}
+	10:'l6/wall_side/0',
+	11:'l6/wall_side/1',
+	12:'l6/side_hills/side_hills_single',
+	13:'l6/side_hills/side_hills_multi',
+	14:'l2/ice_tunnel/ice_tunnel'}
 class ObjType_Scene(Entity):
-	def __init__(self,pos,sca,ID,ro_y=0,typ=0,col=color.gray):
+	def __init__(self,pos,sca,ID,ro_y=0,typ=0,col=color.light_gray):
 		s=self
 		s.vnum=ID
-		super().__init__(texture=f'{omf}{sds[ID]}.png',position=pos,scale=sca,rotation_y=ro_y,double_sided=True,color=col)
+		super().__init__(position=pos,scale=sca,rotation_y=ro_y,color=col)
+		an.set_memory_glb_value(s,fps=0,sca=sca,model=f'{omf}{sds[ID]}.glb')
+		an.set_glb_color(s,col=col,UNLIT=False if ID in (3,4) else True,brightness=1.5)
+		if ID in (3,4):
+			cc.fix_glb_depth(s)
 		if ID == 7 and typ == 1:
 			dg.SewerGlowIron(pos=(s.x,s.y+.2,s.z+2.5),sca=(10,.01,10))
-			s.color=color.rgb32(255,50,0)
-			s.unlit=False
-		s.check_obj()
+			an.set_glb_color(s,col=color.rgb32(255,50,0),UNLIT=False,brightness=1.5)
 		del pos,sca,ID,ro_y,col,typ,s
-	def check_obj(self):
-		s=self
-		if s.vnum in (3,10,11):
-			s.model=f'{omf}{sds[s.vnum]}.obj'
-			return
-		s.model=f'{omf}{sds[s.vnum]}.ply'
-		s.rotation_x=-90
 
 ######################
 ##level front walls ##
 smd={0:'l1/turtle_wall/turtle_wall',
 	1:'l2/snow_wall/snow_wall',
-	2:'l4/swr_wall/swr_wall',
+	2:'l4/swr_wall/swr_wall',#check walls
 	3:'l5/broken_wall/broken_wall',
 	4:'l6/stone_wall/stone_wall',
 	5:'l6/bonus_wall/bonus_wall',
 	6:'l7/lab_bgs/lab_bgs',
-	7:'l8/polar_hills/polar_hills'}
+	7:'l8/polar_hills/polar_hills'}#check walls
 class ObjType_Wall(Entity):
 	def __init__(self,ID,pos,sca,ro_y=0,col=color.white):
 		s=self
 		s.vnum=ID
-		super().__init__(model=omf+smd[ID]+'.ply',texture=omf+smd[ID]+'.png',position=pos,scale=sca,rotation=(-90,ro_y,0),color=col,double_sided=True)
-		if ID == 0 and pos[0] > 190:
-			s.color=color.rgb32(0,140,160)
-		if ID in (2,4):
-			s.collider=b
-		if ID == 7:
-			s.unlit=False
-			if ro_y in (180,0):
-				s.collider=BoxCollider(s,center=Vec3(-1,-4,5),size=Vec3(2,24,20))
+		super().__init__(position=pos,scale=sca,rotation=(0,ro_y,0),color=col)
+		an.set_memory_glb_value(s,fps=0,sca=sca,model=f'{omf}{smd[ID]}.glb')
+		an.set_glb_color(s,col=col,UNLIT=False if ID != 7 else True)
 		del ID,pos,sca,ro_y,col
 
+############################
+##level tree's, mushrooms ##
+trk={0:'l1/bush2d/bush2d',
+	1:'l1/bush/bush',
+	2:'l1/aloe_vera/aloe_vera',
+	3:'l1/mushroom_single/mushroom_single',
+	4:'l1/mushroom_multi/mushroom_multi',
+	5:'l6/mushroom_flat/mushroom_flat',
+	6:'l1/tree_single/tree_single'}
+class ObjType_Vegetation(Entity):
+	def __init__(self,ID,pos,sca,rot,col=color.white,UL=True):
+		self.vnum=ID
+		super().__init__(position=pos,scale=sca,rotation=rot)
+		if ID == 6:
+			HitBox(pos=pos,sca=(1,5,1))
+		if ID == 0:
+			self.model='quad'
+			self.texture=f'{omf}{trk[ID]}.png'
+		else:
+			an.set_memory_glb_value(self,fps=0,sca=sca,model=f'{omf}{trk[ID]}.glb')
+			an.set_glb_color(self,col=col,UNLIT=UL,brightness=1.5)
+		del pos,sca,rot,col,UL
+
+
 ######################
-##level decorations ##
+##various level decorations ##
 def pillar_twin(p):
-	ObjType_Deco(ID=2,sca=.2,col=color.cyan,rot=(-90,45,0),pos=(p[0],p[1],p[2]))
-	ObjType_Deco(ID=2,sca=.2,col=color.cyan,rot=(-90,45,0),pos=(p[0]+1.5,p[1],p[2]))
+	ObjType_Deco(ID=0,sca=.45,col=color.rgb32(120,150,250),rot=(0,45,0),pos=(p[0],p[1],p[2]))
+	ObjType_Deco(ID=0,sca=.45,col=color.rgb32(120,150,250),rot=(0,45,0),pos=(p[0]+1.5,p[1],p[2]))
 	del p
 
-dms={0:'l1/bush/bush',#2D
-	1:'l1/tree_s/tree_s',
-	2:'l2/pillar/pillar',
-	3:'l2/ice_cry/ice_cry',
-	4:'l2/ice_pce/ice_pce',
-	5:'l2/ice_shard/ice_shard',
-	6:'l3/cobble_stone/cobble_stone',
-	7:'l4/swr_dmg_pipe/swr_dmg_pipe',
-	8:'l4/swr_drain/swr_drain',
-	9:'l4/swr_drain_big/swr_drain_big',
-	10:'l6/stone_board/stone_board',
-	11:'l7/lab_pipe/lab_pipe',
-	12:'l7/boiler/boiler',
-	13:'l8/polar_sky/polar_sky',#3D
-	14:'l1/mushroom/single_mushroom',
-	15:'l1/mushroom/multi_mushroom',
-	16:'l1/bush/bush',
-	17:'l2/ice_ceiling/ice_ceiling'}#3D
+dms={0:'l2/pillar/pillar',
+	1:'l2/ice_crystal/ice_crystal',
+	2:'l2/ice_piece/ice_piece',
+	3:'l2/ice_shard/ice_shard',
+	4:'l3/cobblestone_ground/cobblestone_ground',
+	5:'l4/swr_dmg_pipe/swr_dmg_pipe',
+	6:'l4/swr_drain/swr_drain',
+	7:'l4/swr_drain_big/swr_drain_big',
+	8:'l6/stone_board/stone_board',
+	9:'l7/lab_pipe/lab_pipe',
+	10:'l7/boiler/boiler',
+	11:'l8/polar_sky/polar_sky',
+	12:'l2/ice_ceiling/ice_ceiling'}
 class ObjType_Deco(Entity):#UL=unlit Flag, htb=HitBox
 	def __init__(self,ID,pos,sca,rot,col=color.white,UL=False,htb=False):
 		s=self
 		s.vnum=ID
 		super().__init__(position=pos,scale=sca,rotation=rot)
-		s.model='quad' if ID == 0 else f'{omf}{dms[ID]}.ply'
-		if ID in (14,15):
-			s.texture=f'{omf}l1/mushroom/0.png'
-		elif ID == 16:
-			s.texture=f'{omf}l1/bush/0.png'
-		else:
-			s.texture=f'{omf}{dms[ID]}.png'
-		s.color=col
-		if ID == 1:
-			HitBox(pos=pos,sca=(1,5,1))
-		if ID == 2:
+		an.set_memory_glb_value(s,fps=0,sca=sca,model=f'{omf}{dms[ID]}.glb')
+		an.set_glb_color(s,col=col,UNLIT=UL,brightness=1.5)
+		if ID == 0:
 			if st.level_index == 2:
 				HitBox(pos=(pos[0],pos[1]+4.9,pos[2]),sca=(.5,10,.5))
-				ObjType_Deco(ID=3,pos=(s.x,s.y+1.1,s.z+.075),sca=(.025,.02,.03),rot=(-90,45,0),col=col)
-		if ID in (8,9):
-			WaterDrips(pos=(s.x,s.y-{8:1,9:.2}[ID],s.z-{8:.25,9:.5}[ID]),sca=(.9,.4),rot=(0,0,90))
-		if ID == 13:
-			s.shader=unlit_shader
-		if UL:
-			s.unlit=False
+				ObjType_Deco(ID=1,pos=(s.x,s.y+1.1,s.z+.075),sca=.175,rot=(0,45,0),col=col)
+		if ID in (6,7):
+			{6:lambda:WaterDrips(pos=(s.x,s.y-.8,s.z-.1),sca=(.9,.4),rot=(0,0,90)),7:lambda:WaterDrips(pos=(s.x,s.y-.2,s.z-.5),sca=(.9,.4),rot=(0,0,90))}[ID]()
 		if htb:
 			s.collider=b
 		del ID,pos,sca,rot,col,htb
@@ -282,124 +273,98 @@ class ObjType_Deco(Entity):#UL=unlit Flag, htb=HitBox
 cor={0:'l1/turtle_corridor/turtle_corridor',
 	1:'l5/ruin_corridor/ruin_corridor'}
 class ObjType_Corridor(Entity):
-	def __init__(self,ID,pos,rot=(-90,90,0)):
+	def __init__(self,ID,pos,rot=(0,90,0),col=color.light_gray):
 		s=self
 		s.vnum=ID
-		super().__init__(model=omf+cor[ID]+'.ply',texture=omf+cor[ID]+'.png',position=pos,rotation=rot)
-		s.check_model()
-		del ID,pos,rot,s
-	def check_model(self):
-		s=self
+		super().__init__(position=pos,rotation=rot)
+		an.set_memory_glb_value(s,fps=0,sca=.09 if ID == 0 else .03,model=f'{omf}{cor[ID]}.glb')
+		an.set_glb_color(s,col=col,UNLIT=True,brightness=1.5)
 		if s.vnum == 0:
-			s.scale=.1
 			HitBox(sca=(3,3,2.2),pos=(s.x+2.3,s.y,s.z))
 			HitBox(sca=(3,3,2.2),pos=(s.x-2.3,s.y,s.z))
 			HitBox(sca=(3,3,2.2),pos=(s.x,s.y+3,s.z))
 			IndoorZone(pos=(s.x,s.y+1.6,s.z),sca=3)
 			if st.level_index == 8:
-				s.color=color.rgb32(0,100,160)
-				s.unlit=False
+				an.set_glb_color(s,col=color.rgb32(0,100,160),UNLIT=False,brightness=1.5)
 			return
 		if s.vnum == 1:
-			s.model=wfc
-			s.scale=(3,1,3)
-			s.collider=b
-			Entity(model=omf+cor[s.vnum]+'.ply',texture=omf+cor[s.vnum]+'.png',position=(s.x,s.y+.5,s.z),scale=.03,rotation=(-90,90,0))
-			s.visible=False
-			dg.FireTrap(pos=(s.x-1.34,s.y+1.58,s.z+.675))
-			dg.FireTrap(pos=(s.x+1.225,s.y+1.58,s.z+.675))
-			for pvb in ((s.x-1.4,s.y+1.7,s.z),(s.x+1.4,s.y+1.7,s.z)):
+			dg.FireTrap(pos=(s.x-1.28,s.y+1.08,s.z+.675))
+			dg.FireTrap(pos=(s.x+1.28,s.y+1.08,s.z+.675))
+			IndoorZone(pos=(s.x,s.y,s.z),sca=3)
+			HitBox(pos=(s.x,s.y-.5,s.z),sca=(3,1,1))
+			HitBox(pos=(s.x,s.y-.5,s.z+1),sca=(3,1,1))
+			HitBox(pos=(s.x,s.y-.5,s.z-1),sca=(3,1,1))
+			for pvb in ((s.x-1.4,s.y+1,s.z),(s.x+1.4,s.y+1,s.z)):
 				HitBox(pos=pvb,sca=(.5,2,3))
 			del pvb
-			IndoorZone(pos=(s.x,s.y+2.55,s.z),sca=3)
-
+		del ID,pos,rot,col,s
 
 #################
 ##level Grounds##
-def multi_ice_floor(pos,cnt):
+def multi_ice_floor(pos,cnt,col=color.light_gray):
 	for ifx in range(cnt[0]):
 		for ifz in range(cnt[1]):
-			ObjType_Floor(ID=0,pos=(pos[0]+ifx,pos[1],pos[2]+ifz),sca=(1,2,1),txa=(1,1),col=color.rgb32(0,140,200),al=1)
-	del pos,cnt,ifx,ifz
+			ObjType_Block(ID=8,pos=(pos[0]+ifx,pos[1],pos[2]+ifz),sca=(1,2,1),col=col,is_slippery=True)
+	del pos,cnt,ifx,ifz,col
 
-flr={0:None,
+flr={0:'l1/grass_flat_floor/grass_flat_floor',
 	1:'l3/wood_stage/wood_stage',
-	2:'l3/big_tile/big_tile',
+	2:'l3/water_big_tile/water_big_tile',
 	3:'l3/wt_tree/wt_tree',
-	4:'l4/floor/swr_floor',
-	5:'l5/ruin_tower/ruin_tower',
-	6:'l6/frozen_floor/frozen_floor',
-	7:'l6/dirt_floor/dirt_floor',
-	8:None,
+	4:None,#l3 mushroom floor
+	5:'l4/sewer_floor/sewer_floor',
+	6:'l5/ruin_tower/ruin_tower',
+	7:'l6/frozen_floor/frozen_floor',
+	8:'l6/dirt_floor/dirt_floor',
 	9:'l6/stone_ground/stone_ground',
-	10:'l4/sewer_stage/sewer_stage'}
+	10:'l6/snow_dirt_floor/snow_dirt_floor',
+	11:'l4/sewer_stage/sewer_stage'}
 class ObjType_Floor(Entity):
-	def __init__(self,ID,pos,sca,rot=(0,0,0),txa=(1,1),al=1,col=color.white):
+	def __init__(self,ID,pos,sca,rot=(0,0,0),col=color.white):
 		s=self
 		s.vnum=ID
 		super().__init__(position=pos,scale=sca,rotation=rot,color=col)
-		s.set_model()
+		an.set_memory_glb_value(s,fps=0,sca=.09 if ID == 0 else .03,model=f'{omf}{flr[ID]}.glb')
+		an.set_glb_color(s,col=col,UNLIT=True,brightness=1.5)
 		if ID == 0:
-			s.alpha=al
-			s.texture_scale=txa
+			s.scale=4
+			HitBox(pos=(s.x,s.y-.5,s.z),sca=(2.2,1,.6))
 		if ID == 1:
 			HitBox(pos=(s.x,s.y-.46,s.z-1.5),sca=(4.2,1,1.2))
 			HitBox(pos=(s.x,s.y-.46,s.z+.2),sca=(1.2,1,2.3))
+		if ID == 2:
+			HitBox(pos=(s.x,s.y,s.z),sca=(2.2,.5,2.2))
 		if ID == 3:
-			HitBox(pos=(s.x-.1,s.y+2.15,s.z-1.1),sca=(1.3,.5,.5))
+			HitBox(pos=(s.x+.1,s.y+2.15,s.z-1.1),sca=(1.3,.5,.5))
 			HitBox(pos=(s.x,s.y+3,s.z-.6),sca=(1,7,.5))
-		if ID in (4,10):
+		if ID in (5,11):
+			HitBox(pos=(s.x,(s.y-.2 if ID == 5 else s.y-1),s.z),sca=(2.5,.5,5) if ID == 5 else (4,1,5))
 			s.matr='metal'
-		if ID == 5:
+		if ID == 6:
 			HitBox(pos=(s.x,s.y+.4,s.z+.9),sca=(1.7,.5,.3))
-			if sca[2] < 0:
-				HitBox(pos=(s.x+.9,s.y+.4,s.z),sca=(.3,.5,1.7))
-			else:
-				HitBox(pos=(s.x-.9,s.y+.4,s.z),sca=(.3,.5,1.7))
-		if ID == 8:
-			s.texture_scale=(sca[0],sca[2])
-		s.set_collider()
-		del ID,pos,sca,rot,col,al,txa,s
-	def set_model(self):
-		s=self
-		if s.vnum in (0,8):
-			s.model='cube'
-			s.texture='ice_ground.png' if s.vnum == 0 else 'bee_terra.png'
-			return
-		if s.vnum in (2,4,5,6,7,9,10):
-			s.model=f'{omf}{flr[s.vnum]}.obj'
-			s.double_sided=True
-		else:
-			s.model=f'{omf}{flr[s.vnum]}.ply'
-		s.texture=f'{omf}{flr[s.vnum]}.png'
-	def set_collider(self):
-		s=self
-		cdl={0:lambda:setattr(s,'collider',b),
-			2:lambda:setattr(s,'collider',BoxCollider(s,center=Vec3(0,-.1,0),size=(7.3,1,7.3))),
-			4:lambda:setattr(s,'collider',BoxCollider(s,center=Vec3(0,-.5,0),size=(5,1.2,9.5))),
-			5:lambda:setattr(s,'collider',BoxCollider(s,center=Vec3(0,-5,0),size=(55,10,55))),
-			6:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(4,6,4))),
-			7:lambda:setattr(s,'collider',BoxCollider(s,size=Vec3(4,6,4))),
-			8:lambda:setattr(s,'collider',b),
-			9:lambda:setattr(s,'collider',b)}
-		if s.vnum in cdl:
-			cdl[s.vnum]()
-			s.collider.visible=settings.debg_hitbox
-		del cdl
-
+			HitBox(pos=(s.x,s.y-.5,s.z),sca=(1.75,1,1.75))
+			HitBox(pos=(s.x+.9,s.y+.4,s.z) if sca == (-1,1,1) else (s.x-.9,s.y+.4,s.z),sca=(.3,.5,1.7))
+		if ID in (7,8):
+			s.scale=(18,18,22)
+			HitBox(pos=(s.x,s.y+1.15,s.z),sca=(2.75,1,2.25))
+		if ID == 9:
+			s.scale=(13,9,10)
+			HitBox(pos=(s.x,s.y,s.z),sca=(2,1,.5))
+		if ID == 10:
+			s.scale=18
+			HitBox(pos=(s.x,s.y-.5,s.z),sca=(2.25,1,2.25))
+		del ID,pos,sca,rot,col,s
 
 #####################
 ##level background ##
-bpb={0:'warp_room.png',
-	1:'jungle.png',
-	2:'island.jpg',
-	3:'ruin.jpg',
-	4:'polar.jpg'}
+bpb={0:'warp_room.png',1:'jungle.png',2:'island.jpg',3:'ruin.jpg',4:'polar.png'}
 class ObjType_Background(Entity):
 	def __init__(self,ID,pos,sca,txa,col=color.white,UL=False):
 		s=self
 		s.vnum=ID
-		super().__init__(model='quad',texture=bgg+bpb[ID],position=pos,scale=sca,color=col)
+		if ID not in LC.background_textures:
+			LC.background_textures[ID]=load_texture(bgg+bpb[ID])
+		super().__init__(model='quad',texture=LC.background_textures[ID],position=pos,scale=sca,color=col)
 		if ID == 3:
 			s.texture_scale=txa
 			s.orginal_x,s.orginal_y=s.x,s.y
@@ -419,7 +384,6 @@ class ObjType_Background(Entity):
 			return
 		if s.y != s.spawn_y:
 			s.y=s.spawn_y
-
 
 ################
 ##level water ##
@@ -452,6 +416,14 @@ class ObjType_Water(Entity):
 		if st.wtr_dist(s,LC.ACTOR):
 			s.refr_texture()
 
+
+#####################
+## level 1 objects ##
+class SwampBorder(Entity):
+	def __init__(self,pos,sca):
+		super().__init__(model='cube',texture='res/terrain/bricks.png',position=pos,scale=(sca[0],sca[1]))
+		del pos,sca
+
 #####################
 ## level 2 objects ##
 def plank_bridge(pos,typ,cnt,ro_y,DST):
@@ -462,11 +434,13 @@ def plank_bridge(pos,typ,cnt,ro_y,DST):
 			Plank(pos=(pos[0],pos[1],pos[2]+wP*DST),ro_y=ro_y,typ=typ)
 	del pos,typ,cnt,ro_y,DST,wP
 
-plob=f'{omf}l2/plank/plank'
 class Plank(Entity):
 	def __init__(self,pos,typ,ro_y):
 		s=self
-		super().__init__(model=f'{plob}.ply',texture=f'{plob}.png',name='plnk',scale=(.0012,.001,.0012),position=pos,collider=b,rotation=(-90,ro_y+90,0),color=color.orange)
+		super().__init__(name='plnk',scale=.5,position=pos,rotation=(0,ro_y+90,0),color=color.orange)
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}l2/plank/plank.glb')
+		an.set_glb_color(s,col=color.white if typ == 0 else color.light_gray,UNLIT=True,brightness=1.5)
+		s.collider=BoxCollider(s,size=(1,.5,1.8),center=Vec3(0,-.1,0))
 		s.collider.visible=settings.debg_hitbox
 		s.spawn_pos=s.position
 		s.typ=typ
@@ -484,7 +458,7 @@ class Plank(Entity):
 		s.falling=False
 		s.visible=True
 		s.position=s.spawn_pos
-		s.collider=b
+		s.collision=True
 	def pl_touch(self):
 		if not self.is_touched:
 			self.is_touched=True
@@ -494,7 +468,7 @@ class Plank(Entity):
 		if s.tme > 1.5:
 			s.tme=0
 			s.falling=True
-			s.collider=None
+			s.collision=False
 			sn.crate_audio(ID=2,pit=.8)
 	def fall_down(self):
 		s=self
@@ -518,12 +492,13 @@ class Plank(Entity):
 		if s.is_touched:
 			s.refr_function()
 
-rpt=f'{omf}l2/rope/rope_pce.jpg'
 class Ropes(Entity):
 	def __init__(self,pos,le):
 		s=self
-		super().__init__(model='cube',scale=(.03,.03,le),name='snrp',texture=rpt,position=pos,texture_scale=(1,le*8),origin_z=-.5)
-		s.dup=Entity(model='cube',scale=s.scale,name=s.name,position=(s.x+.95,s.y,s.z),texture=rpt,texture_scale=(1,le*8),origin_z=s.origin_z)
+		if not LC.rope_texture:
+			LC.rope_texture=load_texture(f'{omf}l2/rope/rope_pce.png')
+		super().__init__(model='cube',scale=(.03,.03,le),name='snrp',texture=LC.rope_texture,position=pos,texture_scale=(1,le*8),origin_z=-.5)
+		s.dup=Entity(model='cube',scale=s.scale,name=s.name,position=(s.x+.95,s.y,s.z),texture=LC.rope_texture,texture_scale=(1,le*8),origin_z=s.origin_z)
 		del pos,le,s
 
 #####################
@@ -531,10 +506,13 @@ class Ropes(Entity):
 class WaterFlow(Entity):
 	def __init__(self,pos,sca):
 		s=self
-		super().__init__(model='plane',texture=f'{omf}l3/water_flow/water_flow.png',position=pos,scale=(sca[0],0,sca[1]),color=color.white,alpha=.75)
+		if not LC.water_flow_texture:
+			LC.water_flow_texture=load_texture(f'{omf}l3/water_flow/water_flow.png')
+		super().__init__(model='plane',texture=LC.water_flow_texture,position=pos,scale=(sca[0],0,sca[1]),color=color.white,alpha=.75)
 		dg.WaterHit(p=(s.x,s.y-.1,s.z),sc=sca)
 		s.texture_scale=(1,sca[1]/16)
 		s.speed=.1
+		del pos,sca,s
 	def update(self):
 		if st.gproc():
 			return
@@ -588,17 +566,14 @@ class WaterFoam(Entity):
 			return
 		cc.incr_frm(s,s.spd)
 
-
 #####################
 ## level 4 objects ##
 class SwimPlatform(Entity):
 	def __init__(self,pos):
 		s=self
-		if not LC.swim_sewer_ptf:
-			LC.swim_sewer_ptf=NodePath(gltf.load_model(f'{omf}l4/swr_platform/swr_platform.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
 		super().__init__(position=pos,name='swpt',scale=.5)
 		s.collider=BoxCollider(s,center=Vec3(0,0,0),size=(1.25,.5,1.25))
-		an.set_memory_glb_value(s,fps=0,sca=.0012,model=LC.swim_sewer_ptf)
+		an.set_memory_glb_value(s,fps=0,sca=.0012,model=f'{omf}l4/swr_platform/swr_platform.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.collider.visible=settings.debg_hitbox
 		s.active=False
@@ -643,6 +618,10 @@ class SwimPlatform(Entity):
 			return
 		s.reset_pos()
 
+class SewerSimpleWall(Entity):
+	def __init__(self,pos,sca,col):
+		super().__init__(model='quad',texture='res/terrain/sewer_tiles.png',scale=sca,position=pos,texture_scale=(sca[0],sca[1]),color=col)
+		del pos,sca,col
 
 #####################
 ## level 5 objects ##
@@ -651,15 +630,8 @@ class LoosePlatform(Entity):
 		s=self
 		if t > 1:
 			t=1
-		if t == 0:
-			if not LC.loose_ptf_mesh_0:
-				LC.loose_ptf_mesh_0=NodePath(gltf.load_model(f'{omf}l5/loose_ptf/0/loose_ptf.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		if t == 1:
-			if not LC.loose_ptf_mesh_1:
-				LC.loose_ptf_mesh_1=NodePath(gltf.load_model(f'{omf}l5/loose_ptf/1/loose_ptf.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		s.mdl={0:LC.loose_ptf_mesh_0,1:LC.loose_ptf_mesh_1}[t]
 		super().__init__(name='loos',scale=.6,position=pos,rotation_y=90)
-		an.set_memory_glb_value(s,fps=16,sca=.0012,model=s.mdl)
+		an.set_memory_glb_value(s,fps=16,sca=.0012,model=f'{omf}l5/loose_ptf/{t}.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=3)
 		s.collider=BoxCollider(s,center=Vec3(0,-.5,0))
 		s.collider.visible=settings.debg_hitbox
@@ -722,10 +694,9 @@ class LoosePlatform(Entity):
 class PistonPlatform(Entity):
 	def __init__(self,pos,spd,pa):
 		s=self
-		s.glb_model=f'{omf}l7/piston/piston.glb'
 		super().__init__(name='pipf',position=pos,scale=.4,rotation_y=180)
 		s.collider=BoxCollider(s,size=Vec3(1.8,4,1.8),center=Vec3(0,3.1,0))
-		an.set_glb_value(s,fps=0,sca=.0025)
+		an.set_memory_glb_value(s,fps=0,sca=.0025,model=f'{omf}l7/piston/piston.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.25)
 		s.collider.visible=settings.debg_hitbox
 		s.matr='metal'
@@ -778,7 +749,7 @@ class CrateScore(Entity):## level reward
 		self.rotation_y-=120*time.dt
 	def spawn_gemstone(self):
 		s=self
-		item.GemStone(pos=(s.x,s.y-.3,s.z),c=0)
+		item.GemStone(pos=(s.x,s.y-.3,s.z),ID=0)
 		sn.ui_audio(ID=4)
 		destroy(s.cc_text)
 		destroy(s)
@@ -795,11 +766,12 @@ class CrateScore(Entity):## level reward
 		if s.visible:
 			s.refr_function()
 
-rmp=f'{omf}ev/s_room/room'
 class StartRoom(Entity):##game spawn point
-	def __init__(self,pos):
+	def __init__(self,pos,col=color.white):
 		s=self
-		super().__init__(model=f'{rmp}.ply',texture=f'{rmp}.png',name='strm',position=pos,scale=(.07,.07,.08),rotation=(270,90),color=color.white)
+		super().__init__(name='strm',position=pos,scale=(.07,.07,.08),rotation=(0,90))
+		an.set_memory_glb_value(s,fps=0,sca=(1,1.1,1),model=f'{omf}ev/level_start_room/level_start_room.glb')
+		an.set_glb_color(s,col=color.white if st.level_index != 8 else color.gray,UNLIT=True,brightness=1.25)
 		HitBox(pos=(s.x,s.y+.6,s.z-.2),sca=(1.7,.5,1.7))#floor 0
 		HitBox(pos=(s.x,s.y+.2,s.z+1.7),sca=(2,.5,2))#floor 1
 		HitBox(pos=(s.x-1,s.y+1.5,s.z),sca=(.4,13,6))#wall left
@@ -823,34 +795,32 @@ class StartRoom(Entity):##game spawn point
 		if st.level_index == 8:
 			s.color=color.rgb32(60,60,60)
 			s.unlit=False
-		del pos,s
+		del pos,col,s
 
-eR=f'{omf}ev/e_room/e_room'
 class EndRoom(Entity):## finish level
 	def __init__(self,pos,c):
 		s=self
-		super().__init__(model=f'{eR}.ply',texture=f'{eR}.png',scale=.025,name='enrm',rotation=(-90,90,0),position=pos,color=c,unlit=False)
-		Entity(model='plane',name=s.name,color=color.black,scale=(4,1,16),position=(s.x-1,s.y-1.8,s.z+3))#curtain
-		HitBox(sca=(4,1,16),pos=(s.x-1,s.y-2,s.z+3))#floor
-		HitBox(sca=(1,3,16),pos=(s.x-2.2,s.y,s.z+3))#wall left
-		HitBox(sca=(1,3,16),pos=(s.x,s.y,s.z+3))#wall right
-		HitBox(sca=(5,3,16),pos=(s.x-1,s.y+1.4,s.z+3))#ceiling
-		HitBox(sca=(6,4,2),pos=(s.x,s.y,s.z+9))#back
-		HitBox(sca=(6,1,2.5),pos=(s.x-1,s.y-1.85,s.z+.45))#pod1
-		HitBox(sca=(.85,1,.85),pos=(s.x-1.1,s.y-1.6,s.z+.3))#pod2
-		HitBox(sca=(1.6,1,1),pos=(s.x-1.1,s.y-1.51,s.z+6.5))#pod3
-		IndoorZone(pos=(s.x-1,s.y-.15,s.z+1),sca=(5,2,12))
-		LevelFinish(p=(s.x-1.1,s.y-1.1,s.z+7))
-		RoomDoor(pos=(s.x-1.1,s.y-1.5,s.z-4.78))
+		super().__init__(position=pos,scale=.025,name='enrm',rotation=(0,90,0))
+		an.set_memory_glb_value(s,fps=0,sca=1,model=f'{omf}ev/level_end_room/level_end_room.glb')
+		an.set_glb_color(s,col=color.white if st.level_index != 8 else color.gray,UNLIT=True,brightness=1.25)
+		Entity(model='plane',name=s.name,color=color.black,scale=(4,1,16),position=(s.x+1,s.y-1.8,s.z+3))#curtain
+		HitBox(sca=(4,1,16),pos=(s.x+1,s.y-2,s.z+3))#floor
+		HitBox(sca=(.5,3,16.5),pos=(s.x,s.y+.2,s.z+3))#wall L
+		HitBox(sca=(.5,3,16.5),pos=(s.x+2,s.y+.2,s.z+3))#wall R
+		HitBox(sca=(5,3,.5),pos=(s.x+.1,s.y+.2,s.z+9))#back
+		HitBox(sca=(6,1,2.5),pos=(s.x+1,s.y-1.85,s.z+.45))#pod1
+		HitBox(sca=(.85,1,.85),pos=(s.x+1.075,s.y-1.65,s.z+.3))#pod2
+		HitBox(sca=(1.6,1,1),pos=(s.x+1.1,s.y-1.51,s.z+6.5))#pod3
+		IndoorZone(pos=(s.x+1,s.y-.15,s.z+1),sca=(5,2,12))
+		LevelFinish(p=(s.x+1.1,s.y-1.1,s.z+7))
+		RoomDoor(pos=(s.x+1.1,s.y-1.5,s.z-4.78))
 		if s.x < 180:
-			LC.gem_pod_position=(s.x-1.1,s.y-.9,s.z)
+			LC.gem_pod_position=(s.x+1.1,s.y-.9,s.z)
 		if st.level_index != 5:
-			Entity(model='cube',scale=(20,10,.1),name=s.name,position=(s.x,s.y-5,s.z+16),color=color.black)
+			BlackWallBorder(pos=(s.x,s.y-10,s.z+10),sca=(14,20))
 		if st.crates_in_level > 0 and not st.level_index in st.CLEAR_GEM:
 			if s.x < 180:# pos_x 190 is death zone in lv 5
-				CrateScore(pos=(s.x-1.1,s.y-.7,s.z))
-		if st.level_index == 8:
-			s.unlit=False
+				CrateScore(pos=(s.x+1.1,s.y-.7,s.z))
 		del pos,c
 
 class RoomDoor(Entity):## door for start and end room
@@ -859,12 +829,12 @@ class RoomDoor(Entity):## door for start and end room
 		s.idf='mo'
 		super().__init__(name='rmdr',position=pos,scale=.5,collider=b,color=color.light_gray)
 		s.door_part=Entity(position=(s.x,s.y+.1,s.z),scale=.5,name=s.name,collider=b)
-		s.door_part.glb_model=f'{omf}ev/level_gate/door1.glb'
-		s.glb_model=f'{omf}ev/level_gate/door0.glb'
-		an.set_glb_value(s,fps=20,sca=.002)
-		an.set_glb_value(s.door_part,fps=20,sca=.002)
-		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
-		an.set_glb_color(s.door_part,col=color.white,UNLIT=True,brightness=1.5)
+		an.set_memory_glb_value(s,fps=20,sca=.002,model=f'{omf}ev/room_gate/door0.glb')
+		an.set_memory_glb_value(s.door_part,fps=20,sca=.002,model=f'{omf}ev/room_gate/door1.glb')
+		d_color=color.gray if st.level_index == 8 else color.white
+		d_unlit=bool(st.level_index != 8)
+		an.set_glb_color(s,col=d_color,UNLIT=d_unlit,brightness=1.5)
+		an.set_glb_color(s.door_part,col=d_color,UNLIT=d_unlit,brightness=1.5)
 		s.active=False
 		del pos
 	def door_close(self):
@@ -906,18 +876,22 @@ class RoomDoor(Entity):## door for start and end room
 		if fvd > 4:
 			s.door_close()
 
-class BonusPlatform(Entity):## switch -> bonus round
+class BonusPlatform(Entity):##switch -> bonus round
 	def __init__(self,pos,ID=0):
 		s=self
-		k=bool(st.level_index == 7 or ID == 1)
-		sIN=f'{omf}ev/bonus/bonus_e' if k else f'{omf}ev/bonus/bonus'
-		s.matr='metal' if k else None
-		super().__init__(model=f'{sIN}.ply',texture=f'{sIN}.png',name='bnpt',collider=b,scale=-.001,rotation_x=90,position=pos,unlit=False)
+		if ID > 1:
+			ID=1
+		if ID == 1:
+			s.matr='metal'
+		super().__init__(name='bnpt',position=pos,scale=.5,rotation_y=180)
+		s.collider=BoxCollider(s,size=Vec3(2,1,2),center=Vec3(0,-.5,0))
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}/ev/bonus_platform/{ID}.glb')
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.collider.visible=settings.debg_hitbox
 		s.fixx_y=s.y+.25
 		s.start_y=s.y
 		s.w_time=0
-		del pos,k,sIN,ID
+		del pos,ID
 	def refr(self):
 		s=self
 		s.w_time+=time.dt
@@ -929,7 +903,7 @@ class BonusPlatform(Entity):## switch -> bonus round
 		if st.gproc() or st.death_event:
 			return
 		s=self
-		s.collider=None if (st.relic_challange) else b
+		s.collision=not(st.relic_challange)
 		s.visible=not(st.relic_challange)
 		if st.bonus_solved:
 			destroy(s)
@@ -937,23 +911,25 @@ class BonusPlatform(Entity):## switch -> bonus round
 		if LC.ACTOR.freezed and LC.ACTOR.y < s.fixx_y and distance_xz(LC.ACTOR,s) < .3:
 			s.refr()
 
-class SkullPlatform(Entity):
-	def __init__(self,pos,typ):
-		if typ > 2:
-			typ=2
+class SkullPlatform(Entity):##switch -> skull route
+	def __init__(self,pos,ID):
+		if ID > 2:
+			ID=2
 		s=self
-		s.mesh_info=f'{omf}ev/skull_ptf/{typ}'
-		s.lock_mesh=f'{omf}ev/skull_ptf_e/0'
-		super().__init__(model=wfc,name='skptf',position=pos,scale=(1,.1,1),visible=False,collider=b)
-		s.opt_model=Entity(model=f'{s.mesh_info}.ply',texture=f'{s.mesh_info}.png',scale=.001,rotation_x=-90,position=s.position)
+		super().__init__(name='skptf',position=pos,scale=.5,rotation_y=180)
+		s.collider=BoxCollider(s,size=Vec3(2,1,2),center=Vec3(0,-.5,0))
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}/ev/skull_platform/{ID}.glb',)
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
+		if ID == 0:
+			s.root.setPos(0,-.15,0)
 		s.collider.visible=settings.debg_hitbox
 		s.enter_unlock=False
 		s.locked=False
 		s.fixx_y=s.y+.25
 		s.start_y=s.y
 		s.w_time=0
-		s.typ=typ
-		del pos,typ
+		s.typ=ID
+		del pos,ID
 	def refr(self):
 		s=self
 		s.w_time+=time.dt
@@ -961,94 +937,109 @@ class SkullPlatform(Entity):
 			s.w_time=0
 			LC.ACTOR.y=s.fixx_y
 			LC.ACTOR.freezed=False
-	def switch_model(self):
-		s=self
-		s.collider=None
-		s.opt_model.model=f'{s.lock_mesh}.ply'
-		s.opt_model.texture=f'{s.lock_mesh}.png'
-		s.opt_model.color=color.white
-		s.opt_model.unlit=False
 	def update(self):
-		if st.gproc() or self.locked:
+		if st.gproc() or self.locked or st.death_event:
 			return
 		s=self
 		if st.skull_path_solved and not st.skull_route:
 			destroy(s)
 			return
+		if LC.ACTOR.freezed and LC.ACTOR.y < s.fixx_y and distance_xz(LC.ACTOR,s) < .3:
+			s.refr()
+			return
 		if st.skull_route:
 			s.enter_unlock=True
-		s.opt_model.y=s.y
 		if s.enter_unlock or st.fails == 0:
 			return
 		if not s.locked:
 			s.locked=True
-			s.switch_model()
-		if st.death_event:
-			return
-		if LC.ACTOR.freezed and LC.ACTOR.y < s.fixx_y and distance_xz(LC.ACTOR,s) < .3:
-			s.refr()
+			SkullPlatformDisabled(pos=s.position)
+			destroy(s)
 
-class GemPlatform(Entity):## gem platform
-	def __init__(self,pos,t,na=False):
+class SkullPlatformDisabled(Entity):##empty platform
+	def __init__(self,pos):
+		super().__init__(position=pos,scale=.5)
+		an.set_memory_glb_value(self,fps=0,sca=.002,model=f'{omf}/ev/skull_platform_disabled/skull_platform_disabled.glb')
+		an.set_glb_color(self,col=color.white,UNLIT=True,brightness=1.25)
+		del pos
+
+class GemPlatform(Entity):##switch -> gem route
+	def __init__(self,pos,ID):
 		s=self
-		s.active=bool(t in st.COLOR_GEM or settings.debg)
-		gem_p=f'{omf}ev/gem_ptf/gem_ptf' if s.active else f'{omf}ev/gem_ptf_e/gem_ptf_e'
-		super().__init__(model=wfc,name='gmpt',scale=(.6,.4,.6),position=pos,visible=False)
-		tm=f'{omf}ev/gem_ptf/gem_ptf_na.png' if (s.active and na) else f'{gem_p}.png'
-		s.opt_model=Entity(model=f'{gem_p}.ply',texture=tm,name=s.name,rotation_x=-90,scale=.001,position=pos,color=LC.GEM_PLATFORM_COLOR[t],unlit=False)
+		s.active=bool(ID in st.COLOR_GEM or settings.debg)
+		super().__init__(name='gmpt',scale=.5,position=pos)
+		if not (ID in st.COLOR_GEM or settings.debg):
+			GemPlatformDisabled(s.position,ID)
+			destroy(s)
+			return
+		s.collider=BoxCollider(s,size=Vec3(1.5,.5,1.5),center=Vec3(0,-.1,0))
+		s.collider.visible=settings.debg_hitbox
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}/ev/gem_platform/gem_platform.glb')
+		an.set_glb_color(s,col=LC.GEM_PLATFORM_COLOR[ID],UNLIT=True,brightness=1.25)
 		s.start_y=s.y
-		s.typ=t
-		del pos,t,na
+		s.typ=ID
+		del pos,ID,s
 	def check_collider(self):
 		s=self
 		if st.relic_challange:
-			if s.collider:
-				s.collider=None
+			if s.collision:
+				s.collision=False
 			return
 		if s.active:
-			if not s.collider:
-				s.collider=b
+			if not s.collision:
+				s.collision=True
 				s.collider.visible=settings.debg_hitbox
 	def update(self):
 		if st.gproc():
 			return
 		s=self
 		s.check_collider()
-		s.opt_model.visible=not(st.relic_challange)
 		if st.gem_path_solved or st.relic_challange:
-			destroy(s.opt_model)
 			cc.destroy_entity(s)
 			return
-		s.opt_model.position=(s.x,s.y+.15,s.z)
 		if s.active and not LC.ACTOR.freezed:
-			s.opt_model.rotation_y+=time.dt*20
+			s.rotation_y+=time.dt*20
 
-class PseudoGemPlatform(Entity):
-	def __init__(self,pos,t,na=False):
+class GemPlatformDisabled(Entity):
+	def __init__(self,pos,ID):
+		super().__init__(position=pos,scale=.5)
+		an.set_memory_glb_value(self,fps=0,sca=.002,model=f'{omf}/ev/gem_platform_disabled/gem_platform_disabled.glb')
+		an.set_glb_color(self,col=LC.GEM_PLATFORM_COLOR[ID],UNLIT=True,brightness=1.25)
+		del pos,ID
+
+class PseudoGemPlatform(Entity):##normal gem platforms
+	def __init__(self,pos,ID):
 		s=self
-		s.active=bool(t in st.COLOR_GEM or settings.debg)
-		ne='gem_ptf' if s.active else 'gem_ptf_e'
-		gem_p=f'{omf}ev/gem_ptf/gem_ptf' if s.active else f'{omf}ev/gem_ptf_e/gem_ptf_e'
-		tm=f'{omf}ev/gem_ptf/gem_ptf_na.png' if (s.active and na) else f'{gem_p}.png'
-		super().__init__(model=f'{gem_p}.ply',texture=tm,rotation_x=-90,scale=.001,position=pos,color=LC.GEM_PLATFORM_COLOR[t],unlit=False)
-		if s.active:
-			HitBox(pos=(s.x,s.y-.15,s.z),sca=(.6,.4,.6))
-		del pos,t,na
+		s.active=bool(ID in st.COLOR_GEM or settings.debg)
+		super().__init__(position=pos,scale=.5)
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}/ev/gem_platform/gem_platform.glb')
+		an.set_glb_color(s,col=LC.GEM_PLATFORM_COLOR[ID],UNLIT=True,brightness=1.25)
+		s.collider=BoxCollider(s,size=Vec3(1.5,.5,1.5),center=Vec3(0,-.1,0))
+		s.collider.visible=settings.debg_hitbox
+		if not (ID in st.COLOR_GEM or settings.debg):
+			GemPlatformDisabled(s.position,ID)
+			destroy(s)
+			return
+		del pos,ID
 	def update(self):
 		if st.gproc():
 			return
-		self.visible=not(st.relic_challange)
+		if st.relic_challange:
+			if self.visible:
+				self.visible=False
+				self.collision=False
+			return
+		if not self.collision:
+			self.collision=True
+			self.visible=True
 
 ##############
 ## Switches ##
-class LevelFinish(Entity):## finish level
+class LevelFinish(Entity):##finish level
 	def __init__(self,p):
 		s=self
-		super().__init__(model='sphere',name='lvfi',collider=b,scale=1,position=p,visible=False)
-		WarpVortex(pos=(s.x,s.y+.1,s.z),col=color.yellow,sca=.6,drc=1)
-		WarpVortex(pos=(s.x,s.y+.3,s.z),col=color.orange,sca=.7,drc=0)
-		WarpVortex(pos=(s.x,s.y+.5,s.z),col=color.yellow,sca=.8,drc=1)
-		WarpVortex(pos=(s.x,s.y+.7,s.z),col=color.orange,sca=.7,drc=0)
+		super().__init__(model=wfc,name='lvfi',collider=b,scale=1,position=p,visible=False)
+		WarpVortex(pos=(s.x,s.y+.1,s.z),col=color.orange)
 		s.w_audio=Audio('res/snd/obj_portal.wav',volume=0,loop=True)
 		LC.lv_fin_pos=(p[0],p[1]+.3,p[2])
 		s.refr=.3
@@ -1070,9 +1061,9 @@ class LevelFinish(Entity):## finish level
 				return
 			s.w_audio.volume=0
 
-class IndoorZone(Entity):## disable rain
+class IndoorZone(Entity):##disable rain
 	def __init__(self,pos,sca):
-		super().__init__(model='cube',name='indz',scale=sca,position=pos,collider=b,visible=False)
+		super().__init__(model=wfc,name='indz',scale=sca,position=pos,collider=b,visible=False)
 		del pos,sca
 	def update(self):
 		if self.intersects(LC.ACTOR):
@@ -1143,11 +1134,17 @@ class ObjectLight(PointLight):
 		if not s.target or st.LV_CLEAR_PROCESS:
 			s.color=color.black
 			s.enabled=False
+			cc.remove_level_light()
 			destroy(s,force_destroy=True)
 			return
 		s.position=s.target.position
 		if s.pulse:
 			s.effect_pulse()
+
+class BlackWallBorder(Entity):
+	def __init__(self,pos,sca):
+		super().__init__(model='quad',position=pos,scale=sca,color=color.black)
+		del pos,sca
 
 class InvWall(Entity):
 	def __init__(self,pos,sca):
@@ -1157,18 +1154,16 @@ class InvWall(Entity):
 ## Pseudo CrashB in Warp Room
 class PseudoPodium(Entity):
 	def __init__(self,pos):
-		self.glb_model=f'res/objects/l1/moss_platform/moss_platform.glb'
 		super().__init__(scale=1,rotation_y=180,position=pos)
-		an.set_glb_value(self,fps=0,sca=.0035)
+		an.set_memory_glb_value(self,fps=0,sca=.0035,model=f'res/objects/l1/moss_platform/moss_platform.glb')
 		an.set_glb_color(self,col=color.light_gray,UNLIT=False,brightness=1.25)
 		del pos
 
 class PseudoCrash(Entity):
 	def __init__(self):
-		self.glb_model=f'res/pc/idle.glb'
-		super().__init__(scale=1,position=(9,-4,0),rotation_y=210)
+		super().__init__(scale=(.3,.5,.3),position=(9,-4,0),rotation_y=210)
 		self.podium=Entity(scale=1,position=self.position)
-		an.set_glb_value(self,fps=22,sca=.005)
+		an.set_memory_glb_value(self,fps=22,sca=(.028/1.5,(.028-.01)/1.5,.028/1.5),model=f'res/pc/crash_idle.glb')
 		an.set_glb_color(self,col=color.light_gray,UNLIT=False,brightness=1.5)
 		PseudoPodium((self.x,self.y-.25,self.z))
 	def update(self):

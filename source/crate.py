@@ -53,6 +53,7 @@ class Iron(Entity):
 		self.vnum=0
 		super().__init__(model=cr1,position=pos)
 		cc.box_set_val(cR=self,Cpse=pse,Cmk=m,Ctl=l)
+		self.ignore_wumpa=[self]
 		self.can_bounce=True
 		self.bouncing=False
 		self.jumping=False
@@ -94,16 +95,18 @@ class Iron(Entity):
 				if s.jumping:
 					s.jumping=False
 			return
-		jg=raycast(s.world_position,Vec3(0,-1,0),distance=.2,ignore=[s],debug=True)
+		jg=raycast(s.world_position,Vec3(0,-1,0),distance=.2,ignore=s.ignore_wumpa,debug=False)
 		if jg:
 			if jg.entity.collider:
-				if cc.is_box(jg.entity):
-					if jg.entity.vnum == 8:
-						if not s.jumping:
-							s.jumping=True
-							an.BoxBounceAnimation(jg.entity)
-							sn.crate_audio(ID=4)
-						return
+				if jg.entity.name == 'wmpf':
+					if not jg.entity in s.ignore_wumpa:
+						s.ignore_wumpa.append(jg.entity)
+				if cc.is_box(jg.entity) and jg.entity.vnum == 8:
+					if not s.jumping:
+						s.jumping=True
+						an.BoxBounceAnimation(jg.entity)
+						sn.crate_audio(ID=4)
+					return
 		s.y-=time.dt*3
 	def box_destroy(self):
 		if not self.p_snd:
@@ -224,7 +227,7 @@ class Checkpoint(Entity):
 		cc.box_set_val(cR=s,Cpse=pse,Cmk=m,Ctl=l)
 		del pos,pse,m,l,s
 	def forget_iron_box(self):
-		for kb in scene.entities[:]:
+		for kb in tuple(scene.entities):
 			if cc.is_box(kb) and (kb.vnum == 0 and kb.poly):
 				kb.poly=False
 	def box_destroy(self):
@@ -280,7 +283,7 @@ class SwitchEmpty(Entity):
 	def c_action(self):
 		s=self
 		s.model=cr1
-		s.texture=f'{pp}0.png'
+		s.texture=LC.box_texture_info[0]
 		cc.spawn_ico(s.position)
 		AirBoxReplacer(s.mark)
 		st.SWI_RESET.append(s)
@@ -335,11 +338,11 @@ class SwitchNitro(Entity):
 	def c_action(self):
 		s=self
 		s.model=cr1
-		s.texture=f'{pp}0.png'
+		s.texture=LC.box_texture_info[0]
 		cc.spawn_ico(s.position)
 		st.SWI_RESET.append(s)
-		for nc in scene.entities[:]:
-			if not nc or not nc.collider:
+		for nc in tuple(scene.entities):
+			if not nc or (nc is s) or not nc.collider:
 				continue
 			if isinstance(nc,Nitro):
 				nc.box_destroy()

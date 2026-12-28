@@ -10,3 +10,52 @@
 
 #27.10.2026
 - iron boxes can now bounce on iron bounce boxes
+
+#12.11.2026
+- new assets for level 2: side snow hills, ice_tunnel
+
+#13.11.2026
+- block color parameter added.
+
+#24.11.2026
+- new selfmade asset: mushroom flat (level bee having), side hills (bee having)
+
+#27.11.2026
+- updated level 6: level design, side scenes, side hills and mushrooms.
+
+#29.11.2026
+- level 2: changed level design, new assets: side hills (new), front walls (new)
+
+#04.12.2026
+- switched .ply to .glb in global pipeline
+- new warp vortex: replaced mesh by 50 hovering particles
+
+#06.12.2026
+- all assets converted from .ply to glb with embded texture
+
+#07.12.2026
+- new asset: level1 grass platform flat
+
+#09.12.2026
+- new npcs: hunter, spitting plant, new butterfly typ
+- tikki sculpture is npc ID 18.
+- optimized crash 3d animations
+
+#10.12.2026
+- 2 new butterfly types from CB3
+- 2 new NPC's from CB2: Hunter from Unbearble, Spitter Plant from diggin it
+- optimized npc 3d animations
+
+#13.12.2026
+- new bonusplatform type
+- restored ranger role's vertex colors
+- "transparency" parameter in function "set_glb_color"
+- new asset: bonus neon sign, ruin pillar, ice_floe
+- updated level 8 level design
+
+#17.12.2026
+- new npc: hunter + projectile
+
+#28.12.2026
+- relic timer UI: replaced 2D icon with 3D clock model
+- debug info: bool(skullroute), bool(gem_route), bool(debug_godmode), bool(debug_xray), bool(debug_hitbox), bool(GAME PAUSE)

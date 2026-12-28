@@ -20,7 +20,7 @@ def map_setting():
 	LC.SKY_BG_COLOR=color.white
 	LC.AMB_M_COLOR=color.rgb32(200,160,210)
 	LC.LV_DST=(3,12)
-	LC.BN_DST=(4,4.5)
+	LC.BN_DST=(40,40.5)
 	LC.RCZ=30
 	LC.RCX=12
 	LC.RCB=14
@@ -39,17 +39,20 @@ def start_load():
 
 def load_object():
 	o.StartRoom(pos=(0,1,-64.2))
-	o.BonusPlatform(pos=(20.8,5.6,7))
-	o.GemPlatform(pos=(1.1,1.1,-22.2),t=GEM_VNUM)
-	o.spawn_ice_wall(pos=(-2.3,-.5,-50),cnt=4,d=0)
-	o.spawn_ice_wall(pos=(2.3,-.5,-56),cnt=3,d=1)
-	o.spawn_ice_wall(pos=(20,4,15.5),cnt=2,d=0)
-	o.spawn_ice_wall(pos=(26,4,10),cnt=1,d=1)
-	o.spawn_ice_wall(pos=(44,4,29),cnt=1,d=1)
+	o.BonusPlatform(pos=(22,5.7,6.7))
+	o.GemPlatform(pos=(1.1,1.1,-22.2),ID=GEM_VNUM)
+	o.spawn_ice_wall(pos=(-2.4,-.4,-56),cnt=7,d=0)
+	o.spawn_ice_wall(pos=(2.4,-.4,-56),cnt=6,d=1)
+	o.spawn_ice_wall(pos=(20,4,8.5),cnt=3,d=0)
+	o.spawn_ice_wall(pos=(26,4,7),cnt=2,d=1)
+	o.spawn_ice_wall(pos=(44,4,29),cnt=2,d=1)
 	o.ObjType_Water(pos=(12,-.5,-32),sca=(32,128),al=1,rot=(0,0,0),txs=(32*2,64*2),col=color.cyan,spd=0)
 	o.ObjType_Water(pos=(51,4.5,23.5),sca=(64,40),al=1,rot=(0,0,0),txs=(64*2,40*2),col=color.cyan,spd=0)
 	Entity(model='quad',scale=(256,128,1),color=color.white,z=64)
-	effect.WeatherSnow(p_count=340,p_speed=2.5)
+	effect.WeatherSnow(p_count=250,p_speed=4)
+	#ice_blocks
+	for icbl in range(6):
+		o.ObjType_Block(ID=7,pos=(13.95+icbl,1.8,2.75),sca=1,col=color.white,is_slippery=True)
 	#iceicle
 	dg.IceIcle(pos=(4,3.1,2.5),fall_speed=3)
 	dg.IceIcle(pos=(6.2,3.8,2.5),fall_speed=3)
@@ -58,12 +61,12 @@ def load_object():
 	dg.IceIcle(pos=(18.4,4.2,2.5),fall_speed=3)
 	#ice ceiling
 	cblu=color.rgb32(180,180,200)
-	o.ObjType_Deco(ID=17,sca=.4,pos=(-.5,3.75,2),rot=(-90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.4,pos=(4.2,4.9,2),rot=(-90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.4,pos=(8.3,4.9,2),rot=(-90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.4,pos=(12.4,5.2,2),rot=(-90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.4,pos=(16.5,5.2,2),rot=(-90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.6,pos=(16,.5,3),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=12,sca=.625,pos=(-.5,3.75,2),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=.625,pos=(4.2,4.9,2),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=.625,pos=(8.3,4.9,2),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=.625,pos=(12.4,5.2,2),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=.625,pos=(16.5,5.2,2),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=.8,pos=(16,.5,3),rot=(0,-90,0))
 	#invisible walls
 	o.InvWall(pos=(-2.3,3,-30),sca=(1,10,70))
 	o.InvWall(pos=(2.3,3,-30),sca=(1,10,60))
@@ -73,37 +76,41 @@ def load_object():
 	o.InvWall(pos=(40,-.1,3),sca=(100,11,.5))
 	#ice chunk
 	for icj in range(5):
-		o.ObjType_Deco(ID=4,sca=.6,pos=(13.5+icj*1.5,1.5,2.3),rot=(-90,-90,0))
+		o.ObjType_Deco(ID=2,sca=.7,pos=(13.5+icj*1.5,1.5,2.3),rot=(0,-90,0))
 	del icj
-	o.ObjType_Deco(ID=4,sca=.6,pos=(21.2,1.2,2.3),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.6,pos=(22.4,2.25,2.4),rot=(90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.5,pos=(4.4,1.65,3),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.3,pos=(8,2.1,3),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.6,pos=(11.3,2,3),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.3,pos=(22,5.4,4.9),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.3,pos=(24,5.4,4.9),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.3,pos=(40.5,5.9,32.55),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.3,pos=(42.5,5.9,32.55),rot=(-90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(21.7,6,2.6),rot=(-180,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(24.4,6,2.6),rot=(0,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(21.2,5.3,3.2),rot=(260,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(24.8,5.3,3.2),rot=(-80,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(28,5.35,28.1),rot=(-180,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(28,7.8,28),rot=(-180,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(0,3.3,-60.4),rot=(90,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(1.4,2.5,-60.6),rot=(0,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(-1.3,2.3,-60.6),rot=(180,-90,0))
-	o.ObjType_Deco(ID=4,sca=.8,pos=(41.7,8.5,38.3),rot=(90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.7,pos=(21.2,1.2,2.3),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.7,pos=(22.4,2.25,2.3),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.7,pos=(4.4,1.64,3),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.55,pos=(8,2.2,2.9),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.7,pos=(11.3,2,3),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.6,pos=(22,5.3,4.8),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.6,pos=(24,5.3,4.8),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.6,pos=(40.5,5.9,32.55),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.6,pos=(42.5,5.9,32.55),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(21.7,6,2.6),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(24.4,6,2.6),rot=(90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(15.4,2.3,3.3),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(16.4,2.3,3.3),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(17.4,2.3,3.3),rot=(0,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(22,4.9,3),rot=(-30,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(24,4.9,3),rot=(30,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(26.7,5.35,28.2),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(26.7,7.3,28.2),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(26.7,9.4,28.2),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(0,3.2,-60.4),rot=(180,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(1.3,2.5,-60.6),rot=(90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(-1.3,2.3,-60.6),rot=(-90,-90,0))
+	o.ObjType_Deco(ID=2,sca=.8,pos=(41.7,8.4,38.3),rot=(180,-90,0))
 	for ict in range(4):
-		o.ObjType_Deco(ID=4,sca=.8,pos=(33+ict*2.5,4.5,43.6),rot=(-90,-90,0))
-		o.ObjType_Deco(ID=4,sca=.8,pos=(33.5+ict*2.5,4.8,44.3),rot=(-90,-90,0))
+		o.ObjType_Deco(ID=2,sca=1,pos=(33+ict*2.5,4.5,43.6),rot=(0,-90,0))
+		o.ObjType_Deco(ID=2,sca=1,pos=(33.5+ict*2.5,4.8,44.3),rot=(0,-90,0))
 	del ict
 	#dangers
 	wlO=3.8
 	dg.DeathSmasher(pos=(10,wlO,2.45),typ=1,turn=1,speed=2)
 	dg.DeathSmasher(pos=(11,wlO,2.45),typ=1,speed=2)
 	dg.DeathSmasher(pos=(8,wlO,2.45),typ=0,speed=2)
-	dg.Role(pos=(41.5,6.8,33.2),di=1)
+	dg.Role(pos=(41.5,6.8,33.2),spd=2,rng=1.5,delay=1)
 	#first pass
 	phg=-.065
 	o.spw_block(ro_y=180,p=(0,phg,-61),vx=[1,2],ID=1)
@@ -127,7 +134,6 @@ def load_object():
 	o.spw_block(ID=1,ro_y=180,p=(8,nv,bz),vx=[1,1])
 	o.spw_block(ID=1,ro_y=180,p=(10,nv,bz),vx=[2,1])
 	o.spw_block(ID=1,ro_y=180,p=(12,nv+.4,bz),vx=[2,1])
-	o.ObjType_Floor(ID=0,pos=(16.4,2.05,bz+.1),sca=(6,1),txa=(6,1))
 	o.spw_block(ID=1,ro_y=180,p=(19.8,nv+.4,bz),vx=[2,1])
 	o.spw_block(ID=1,ro_y=180,p=(21.8,nv+1,bz),vx=[1,1])
 	o.spw_block(ID=1,ro_y=180,p=(22.8,nv+2,bz),vx=[1,1])
@@ -156,8 +162,8 @@ def load_object():
 	o.pillar_twin(p=(22.25,5.35,19.85))
 	o.Ropes(pos=(-.475,.7,-56),le=55)
 	o.Ropes(pos=(22.5,5.3,7),le=13)
-	o.ObjType_Deco(ID=2,pos=(40.25,6.55,38.7),sca=.2,rot=(-90,45,0),col=color.cyan)
-	o.ObjType_Deco(ID=2,pos=(43.75,6.55,38.7),sca=.2,rot=(-90,45,0),col=color.cyan)
+	o.ObjType_Deco(ID=0,pos=(40.25,6.55,38.7),sca=.45,rot=(0,45,0),col=color.rgb32(120,150,250))
+	o.ObjType_Deco(ID=0,pos=(43.75,6.55,38.7),sca=.45,rot=(0,45,0),col=color.rgb32(120,150,250))
 	#planks
 	_pl=.7
 	#bridge1
@@ -190,27 +196,35 @@ def load_object():
 	o.plank_bridge(pos=(23-.025,5.35,18),ro_y=0,typ=1,cnt=1,DST=.5)
 	o.plank_bridge(pos=(23-.025,5.35,19),ro_y=0,typ=0,cnt=1,DST=.5)
 	#bridge 4
-	o.plank_bridge(pos=(24.7,5.3,27),ro_y=-90,typ=1,cnt=4,DST=.46)
-	o.plank_bridge(pos=(28,5.3,27),ro_y=-90,typ=1,cnt=3,DST=.46)
+	o.plank_bridge(pos=(24.7,5.35,26.7),ro_y=90,typ=1,cnt=11,DST=.46)
 	#ptf object
 	for ptf1 in range(4):
 		for ptf2 in range(3):
 			o.ObjType_Movable(ID=1,pos=(34+ptf1*1.5,5.8,27+ptf2*1.5),ptm=0)
 	del ptf1,ptf2
 	#walls
-	snz=3
-	for snw in range(7):
-		o.ObjType_Wall(ID=1,pos=(-5+snw*5.4,.1,snz),sca=.02,ro_y=90)
-		o.ObjType_Wall(ID=1,pos=(-5+snw*5.4,3.2,snz),sca=.02,ro_y=90)
-	del snw
-	o.ObjType_Wall(ID=1,pos=(19,6.3,snz),sca=.02,ro_y=90)
-	o.ObjType_Wall(ID=1,pos=(27,6.3,snz),sca=.02,ro_y=90)
-	o.ObjType_Wall(ID=1,pos=(30,2,38),sca=.02,ro_y=90)
-	for sna in range(2):
-		o.ObjType_Wall(ID=1,pos=(20+sna*5.4,5,28),sca=.02,ro_y=90)
-		o.ObjType_Wall(ID=1,pos=(20+sna*5.4,8.2,28),sca=.02,ro_y=90)
-	del sna,snz
-	o.EndRoom(pos=(43,8,44),c=color.rgb32(160,160,180))
+	snz=3.2
+	sw_col=color.rgb32(220,220,230)
+	w_sca=(1,1.2,1.2)
+	o.ObjType_Wall(ID=1,pos=(-5,1,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(-.5,1,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(4,1,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(8.5,1,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(13,1,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(20,1,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(24.4,.4,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(19.3,6.8,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(26.8,6.8,snz),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(20,5,28),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(24.5,5,28),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(31,5,28),sca=w_sca,ro_y=-90,col=sw_col)
+	o.ObjType_Wall(ID=1,pos=(35,5,32),sca=w_sca,ro_y=-90,col=sw_col)
+	#tunnel
+	o.ObjType_Scene(ID=14,pos=(0,1,-50),sca=(1.2,1.2,1.5),ro_y=90,col=sw_col)
+	o.ObjType_Scene(ID=14,pos=(0,1,-28),sca=(1.2,1.2,1.5),ro_y=90,col=sw_col)
+	o.ObjType_Scene(ID=14,pos=(0,1,-8),sca=(1.2,1.2,1.5),ro_y=90,col=sw_col)
+	del snz,w_sca
+	o.EndRoom(pos=(41,8,44),c=color.rgb32(160,160,180))
 def load_crate():
 	h1=.75+.16
 	h2=.925+.16
@@ -279,10 +293,10 @@ def bonus_zone():
 	o.spw_block(p=(2,-38.2,U),ro_y=180,vx=[4,1],ID=1)
 	o.spw_block(p=(7,-38.2,U),ro_y=180,vx=[3,1],ID=1)
 	o.spw_block(p=(12.8,-38.2,U),ro_y=180,vx=[3,1],ID=1)
+	o.HitBox(pos=(10,-40,-2),sca=(40,30,1))
 	for sw in range(5):
-		o.ObjType_Wall(ID=1,pos=(-4+sw*5.4,-33.9,-2.5),sca=.02,ro_y=90)
-		o.ObjType_Wall(ID=1,pos=(-4+sw*5.4,-37,-2.5),sca=.02,ro_y=90)
-		o.ObjType_Wall(ID=1,pos=(-4+sw*5.4,-40.1,-2.5),sca=.02,ro_y=90)
+		o.ObjType_Wall(ID=1,pos=(-4+sw*4.5,-38.9,-2.5),sca=(1,1.2,1.2),ro_y=-90,col=color.rgb32(220,220,230))
+		o.ObjType_Wall(ID=1,pos=(-4+sw*4.5,-38.9+5.5,-2.3),sca=(1,1.2,1.2),ro_y=-90,col=color.rgb32(220,220,230))
 	del sw
 	mt.crate_row(ID=0,POS=(3.8,-35,U),WAY=0,CNT=8)
 	mt.crate_wall(ID=2,POS=(4,-34.68,U),CNT=[2,2])
@@ -301,21 +315,22 @@ def bonus_zone():
 	o.BonusPlatform(pos=(16,-37.1,U))
 
 def gem_zone():
-	cblu=color.rgb32(180,180,200)
-	o.ObjType_Deco(ID=17,sca=.5,pos=(199,2,-2.1),rot=(90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.5,pos=(204.85,2,-2.1),rot=(90,-90,0),col=cblu)
-	o.ObjType_Deco(ID=17,sca=.5,pos=(204.85+5.85,2,-2.1),rot=(90,-90,0),col=cblu)
+	ice_sc=(.7,.7,.705)
+	cblu=color.rgb32(170,170,190)
+	o.ObjType_Deco(ID=12,sca=ice_sc,pos=(199,2,-2.1),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=ice_sc,pos=(204.85,2,-2.1),rot=(0,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=ice_sc,pos=(204.85+5.85,2,-2.1),rot=(0,-90,0),col=cblu)
 	o.ObjType_Water(pos=(220,.65,40),sca=(64,100),al=1,rot=(0,0,0),txs=(64,100),col=color.cyan,spd=0)
-	o.GemPlatform(pos=(214.4,2.7,37.2),t=GEM_VNUM)
+	o.GemPlatform(pos=(214.4,2.7,37),ID=GEM_VNUM)
 	for wce in range(9):
-		o.ObjType_Deco(ID=17,sca=.5,pos=(213.3,5.2,.85+5.85*wce),rot=(90,180,0),col=cblu)
-		o.ObjType_Deco(ID=17,sca=.5,pos=(215.5,5.2,-.75+5.85*wce),rot=(90,0,0),col=cblu)
-		o.ObjType_Deco(ID=17,sca=.5,pos=(213.3,2.5,.85+5.85*wce),rot=(90,180,0),col=cblu)
-		o.ObjType_Deco(ID=17,sca=.5,pos=(215.5,2.5,-.75+5.85*wce),rot=(90,0,0),col=cblu)
-		o.ObjType_Deco(ID=17,sca=.5,pos=(213.3,-.2,.85+5.85*wce),rot=(90,180,0),col=cblu)
-		o.ObjType_Deco(ID=17,sca=.5,pos=(215.5,-.2,-.75+5.85*wce),rot=(90,0,0),col=cblu)
+		o.ObjType_Deco(ID=12,sca=ice_sc,pos=(213.3,5.2,.85+5.85*wce),rot=(0,180,0),col=cblu)
+		o.ObjType_Deco(ID=12,sca=ice_sc,pos=(215.5,5.2,-.75+5.85*wce),rot=(0,0,0),col=cblu)
+		o.ObjType_Deco(ID=12,sca=ice_sc,pos=(213.3,2.5,.85+5.85*wce),rot=(0,180,0),col=cblu)
+		o.ObjType_Deco(ID=12,sca=ice_sc,pos=(215.5,2.5,-.75+5.85*wce),rot=(0,0,0),col=cblu)
+		o.ObjType_Deco(ID=12,sca=ice_sc,pos=(213.3,-.2,.85+5.85*wce),rot=(0,180,0),col=cblu)
+		o.ObjType_Deco(ID=12,sca=ice_sc,pos=(215.5,-.2,-.75+5.85*wce),rot=(0,0,0),col=cblu)
 	del wce
-	o.ObjType_Deco(ID=17,sca=.5,pos=(213,3,38),rot=(90,-90,0),col=cblu)
+	o.ObjType_Deco(ID=12,sca=.75,pos=(213,4,38),rot=(0,-90,0),col=cblu)
 	#inv wall
 	o.InvWall(pos=(200,3.5,-2.5),sca=(8,20,.4))
 	o.InvWall(pos=(205,4,-2.5),sca=(5,20,.4))

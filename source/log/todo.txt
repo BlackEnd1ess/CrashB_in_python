@@ -1,16 +1,19 @@
-v1.7.1
-- rem memory old npc's from level
+v1.8
 - l7 skull ptf path
 
-v1.8
-- cb3 texture from level: underwater, knight, boneyard
-- fixx code
-- optimize game
-- test all levels
-- asset encryption
-
 v1.9
+- alpha in model: crash spin, warp rings, impact wave, firework
+- new mushroom types: green glow, blue nights, single violet + better UV
+- l2 iceicle reset list
+- crash original walk + penguin_dizzy interpolar animation
+- animated texture npc: saw_turtle, lizard, robot_walker, penguin, lab platform
+- fixx code
+- final level designs l3,l4,l6,l8
 - gem gloss
-- crash original walk + penguin_dizzy ping_pong animation
 - creative mode / editor modus
+- rem memory npc's and textures from prev level
+
+v2.0
+- asset encryption
+- test all levels
 

@@ -1,8 +1,7 @@
 from ursina import Audio,Entity,color,time,distance,distance_xz,invoke,BoxCollider,Vec3,scene,Vec3,lerp,load_texture
 import _core,status,item,sound,animation,player,_loc,settings,effect,npc,random,math,objects
 from ursina.ursinastuff import destroy
-from panda3d.core import NodePath
-import gltf
+from random import uniform
 
 wfc='wireframe_cube'
 omf='res/objects/'
@@ -22,19 +21,11 @@ class DeathSmasher(Entity):#pistons
 		if typ > 2:
 			typ=2
 		s=self
-		if typ == 0:
-			if not LC.piston_anim_0:
-				LC.piston_anim_0=NodePath(gltf.load_model(f'{omf}l2/wood_log/wood_log.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		elif typ == 1:
-			if not LC.piston_anim_1:
-				LC.piston_anim_1=NodePath(gltf.load_model(f'{omf}l2/stone_log/stone_log.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		elif typ == 2:
-			if not LC.piston_anim_2:
-				LC.piston_anim_2=NodePath(gltf.load_model(f'{omf}l7/piston/piston.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
 		super().__init__(name='wdlg',position=pos,scale=(.3,.4,.3),rotation=(0 if typ != 2 else 180,180 if typ != 2 else 0,0))
-		s.collider=BoxCollider(s,center=Vec3(0,-2.4,0) if typ != 2 else Vec3(0,2.5,0),size=Vec3(1,3,1) if typ != 2 else (2,5,2))
-		an.set_memory_glb_value(s,fps=0,sca=.002 if typ != 2 else (.003,.0025,.003),model={0:LC.piston_anim_0,1:LC.piston_anim_1,2:LC.piston_anim_2}[typ])
+		s.collider=BoxCollider(s,center=Vec3(0,-2.4,0) if typ != 2 else Vec3(0,-2.5,0),size=Vec3(1,3,1) if typ != 2 else (2,5,2))
+		an.set_memory_glb_value(s,fps=0,sca=.002 if typ != 2 else (.003,.0025,.003),model={0:f'{omf}l2/wood_log/wood_log.glb',1:f'{omf}l2/stone_log/stone_log.glb',2:f'{omf}l7/piston/piston.glb'}[typ])
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
+		s.collider.visible=settings.debg_hitbox
 		if typ != 2:
 			sbcx=.5 if typ == 0 else .7
 			sctt=f'{trn}bricks.png'
@@ -43,6 +34,8 @@ class DeathSmasher(Entity):#pistons
 			del sbcx,sctt
 		s.limit_y=s.y+1.5
 		s.spawn_y=s.y
+		s.rotation_x=0
+		s.rotation_y=180
 		s.speed=speed
 		s.reset_wait=wait
 		s.wait=wait
@@ -90,61 +83,50 @@ class DeathSmasher(Entity):#pistons
 			return
 		s.refr_function()
 
-rol=f'{omf}l2/role/role'
 class Role(Entity):
-	def __init__(self,pos,di):
+	def __init__(self,pos,rng,spd,delay,mode=0):
 		s=self
-		super().__init__(model=f'{rol}.ply',texture=f'{rol}.png',rotation=(-90,90,90),position=pos,scale=.01,collider=b)
-		s.main_pos=s.position
-		s.is_rolling=False
+		super().__init__(rotation=(0,180,0),position=pos,scale=.5,collider=b)
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}l2/role/role.glb')
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
+		s.target_pos=[s.x-rng,s.x+rng]
+		s.roll_time_reset=delay
+		s.roll_wait=delay
 		s.danger=False
-		s.roll_wait=1
-		s.direc=di
-		if st.level_index == 8:
-			s.color=color.dark_gray
-			s.unlit=False
-		del pos,di,s
-	def roll_right(self):
+		s.p_snd=False
+		s.speed=spd
+		s.mode=mode
+		s.rng=rng
+		del pos,rng,spd,delay
+	def refr_func(self):
 		s=self
-		s.x+=time.dt*2
-		s.rotation_x+=time.dt*80
-		if s.x >= s.main_pos[0]+1.5:
-			s.roll_wait=1
-			s.direc=1
-			invoke(s.p_snd,delay=.5)
-	def roll_left(self):
-		s=self
-		s.x-=time.dt*2
-		s.rotation_x-=time.dt*80
-		if s.x <= s.main_pos[0]-1.5:
-			s.roll_wait=1
-			s.direc=0
-			invoke(s.p_snd,delay=.5)
-	def p_snd(self):
-		if distance(self,LC.ACTOR) < 4:
+		if not s.p_snd:
+			s.p_snd=True
 			sn.obj_audio(ID=4)
+		drc=-1 if s.mode == 0 else 1
+		target=s.target_pos[s.mode]
+		step=min(time.dt*s.speed,abs(target-s.x))
+		s.x+=step*drc
+		s.rotation_z-=step*drc*50
+		if s.x == target:
+			s.mode=1-s.mode
+			s.roll_wait=s.roll_time_reset
 	def update(self):
+		if st.gproc():
+			return
 		s=self
-		if not st.gproc():
-			if (s.intersects(LC.ACTOR) and s.danger):
-				cc.get_damage(LC.ACTOR,rsn=2)
-			s.roll_wait=max(s.roll_wait-time.dt,0)
-			if s.roll_wait <= 0:
-				s.is_rolling=True
-				s.danger=True
-				rdi={0:s.roll_right,1:s.roll_left}
-				rdi[s.direc]()
-				return
-			s.is_rolling=False
-			s.danger=False
+		if s.intersects(LC.ACTOR) and s.danger:
+			cc.get_damage(LC.ACTOR,rsn=2)
+		if s.roll_wait > 0:
+			s.roll_wait-=time.dt
+			return
+		s.refr_func()
 
 class IceIcle(Entity):
 	def __init__(self,pos,fall_speed):
 		s=self
-		if not LC.iceicle_mesh:
-			LC.iceicle_mesh=NodePath(gltf.load_model(f'{omf}l2/iceicle/iceicle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
 		super().__init__(position=pos,scale=.4,collider=b)
-		an.set_memory_glb_value(s,fps=30,sca=.0018,model=LC.iceicle_mesh)
+		an.set_memory_glb_value(s,fps=30,sca=.0018,model=f'{omf}l2/iceicle/iceicle.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.fall_speed=fall_speed
 		s.on_ground=False
@@ -203,6 +185,9 @@ class EletricWater(Entity):
 	def __init__(self,pos,sca,sw_delay=8):
 		s=self
 		super().__init__(model='cube',texture=LC.wtr_texture[0],name='elwt',position=pos,scale=(sca[0],.1,sca[1]),texture_scale=(sca[0],sca[1]),color=color.rgb32(0,180,180),alpha=.9,collider=b)
+		s.setBin('fixed', 10)
+		s.setDepthTest(True)
+		s.setDepthWrite(False)
 		s.max_frm=len(LC.wtr_texture)-1+.99
 		s.tx=(sca[0],sca[1])
 		s.electric=False
@@ -213,6 +198,7 @@ class EletricWater(Entity):
 		s.frm=0
 		s.tme=.1 if s.x > 180 else 8
 		s.spd=8
+		cc.fixx_water_alpha_depth(s)
 		del pos,sca,s,sw_delay
 	def switch_state(self,state):
 		s=self
@@ -262,10 +248,8 @@ class EletricWater(Entity):
 class ToxicBarrel(Entity):
 	def __init__(self,pos):
 		s=self
-		if not LC.toxic_barell_mesh:
-			LC.toxic_barell_mesh=NodePath(gltf.load_model(f'{omf}l4/barrel/barrel.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
 		super().__init__(position=(pos[0],pos[1]+.275,pos[2]),scale=.4,rotation=(0,90,90),collider=b)
-		an.set_memory_glb_value(s,fps=0,sca=.0015,model=LC.toxic_barell_mesh)
+		an.set_memory_glb_value(s,fps=0,sca=.0015,model=f'{omf}l4/barrel/barrel.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.active=False
 		s.danger=True
@@ -275,16 +259,18 @@ class ToxicBarrel(Entity):
 			self.active=True
 			sn.crate_audio(ID=9,pit=1.25)
 			sn.crate_audio(ID=10,pit=2.25)
-			ef.Fireball(self)
-			cc.get_damage(LC.ACTOR,rsn=4)
+			Explosion(self.position,2)
 			destroy(self)
 
-swrp=f'{omf}l4/heat_pipe/heat_pipe'
 class HeatPipe(Entity):
-	def __init__(self,pos):
+	def __init__(self,pos,ro_y=0):
 		s=self
-		super().__init__(model=f'{swrp}.ply',texture=f'{swrp}.png',name='hotp',position=pos,scale=.75,rotation=(0,90,0),color=color.red,unlit=False)
-		s.collider=BoxCollider(s,size=Vec3(.5,.5,5))
+		super().__init__(name='hotp',position=pos,scale=.5,rotation=(0,ro_y,0))
+		an.set_memory_glb_value(s,fps=0,sca=.75,model=f'{omf}l4/heat_pipe/heat_pipe.glb')
+		an.set_glb_color(s,col=color.red,UNLIT=False,brightness=1.5)
+		s.collider=BoxCollider(s,size=Vec3(6,.4,.4))
+		s.collider.visible=settings.debg_hitbox
+		s.collider.visible=True
 		s.danger=True
 		del pos
 	def update(self):
@@ -296,10 +282,8 @@ class HeatPipe(Entity):
 class MonkeySculpture(Entity):
 	def __init__(self,pos,ro_y=90,p_count=25,p_wait=1,typ=0,drc=0,rotation_speed=3):
 		s=self
-		if not LC.msculpt_mesh:
-			LC.msculpt_mesh=NodePath(gltf.load_model(f'res/objects/l5/m_sculpt/monkey_sculpture.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
 		super().__init__(name='mnks',position=pos,rotation_y=ro_y,scale=.4)
-		an.set_memory_glb_value(s,fps=0,sca=.0018,model=LC.msculpt_mesh)
+		an.set_memory_glb_value(s,fps=0,sca=.0018,model=f'res/objects/l5/m_sculpt/monkey_sculpture.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=2.25)
 		s.rotation_speed=rotation_speed
 		s.p_count_reset=p_count
@@ -343,19 +327,22 @@ class MonkeySculpture(Entity):
 		if s.p_count_reset > 0:
 			s.refr_function()
 
-ftf=f'{omf}l5/fire_trap/fire_trap'
 class FireTrap(Entity):
 	def __init__(self,pos):
 		s=self
-		super().__init__(model=f'{ftf}.obj',texture=f'{ftf}.png',position=pos,scale=.2,color=color.yellow,collider=b,double_sided=True)
+		ftf=f'{omf}l5/fire_trap/fire_trap'
+		if not LC.fire_trap_texture or LC.fire_trap_texture is None:
+			LC.fire_trap_texture=load_texture(f'{ftf}.png')
+		super().__init__(model=f'{ftf}.obj',texture=LC.fire_trap_texture,position=pos,scale=.2,color=color.yellow,collider=b,double_sided=True)
 		ef.LightFire(pos=(s.x,s.y+.2,s.z))
-		del pos
+		del pos,ftf
 
-ldg=f'{omf}l5/log_danger/log_danger'
 class LogDanger(Entity):
 	def __init__(self,pos,ro_y):
 		s=self
-		super().__init__(model=f'{ldg}.ply',texture=f'{ldg}.png',position=pos,scale=.001,rotation=(-90,ro_y,0),collider=b,unlit=False)
+		super().__init__(position=pos,scale=.5,rotation=(0,ro_y,0),collider=b)
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}l5/log_danger/log_danger.glb')
+		an.set_glb_color(s,col=color.light_gray,UNLIT=True,brightness=1.5)
 		s.spawn_pos=s.position
 		s.stop_throw=False
 		s.is_purge=False
@@ -372,7 +359,7 @@ class LogDanger(Entity):
 		-90:lambda:setattr(s,'x',s.x-time.dt*s.fsp),
 		0:lambda:setattr(s,'z',s.z+time.dt*s.fsp),
 		90:lambda:setattr(s,'x',s.x+time.dt*s.fsp)}[s.rotation_y]()
-		s.rotation_x-=time.dt*s.rtf
+		s.rotation_x+=time.dt*s.rtf
 	def fly_away(self,di):
 		s=self
 		s.position+=di*time.dt*40
@@ -420,11 +407,8 @@ class Hive(Entity):
 		s=self
 		if typ > 1:
 			typ=1
-		if not LC.bee_hive_anim:
-			LC.bee_hive_anim={0:NodePath(gltf.load_model(f'{omf}l6/hive/0.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{omf}l6/hive/1.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=.3)
-		an.load_glb_mem_list(s,fps=20,sca=.003,lst=LC.bee_hive_anim)
+		an.set_memory_glb_value(s,fps=20,sca=.003,model=f'{omf}l6/hive/{typ}.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=False,brightness=3)
 		s.bMAX=bMAX if (typ == 1) else 1
 		s.locked=False
@@ -432,19 +416,7 @@ class Hive(Entity):
 		s.bID=bID
 		s.typ=typ
 		s.tme=0
-		s.switch_model(typ)
 		del pos,bID,bMAX
-	def switch_model(self,n):
-		s=self
-		s.root.hide()
-		s.root=s.models[n]
-		s.frames=s.frames_all[n]
-		s.new_index=0
-		s.frame_index=0
-		for frame in s.frames:
-			frame.hide()
-		s.frames[0].show()
-		s.root.show()
 	def is_own_bee(self):
 		cnt_bee=[b for b in scene.entities if (isinstance(b,npc.Bee) and b.bID == self.bID)]
 		self.bees_out=len(cnt_bee)
@@ -470,63 +442,11 @@ class Hive(Entity):
 			if not s.locked:
 				s.refr_anim()
 
-class TikkiSculpture(Entity):
-	def __init__(self,pos,spd=1,wait=1,lst=[]):
-		s=self
-		if not LC.tikki_sculpt_anim:
-			LC.tikki_sculpt_anim=NodePath(gltf.load_model(f'{omf}l6/tikki/tikki.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))
-		if len(lst) <= 0:
-			s.target_pos=[(pos[0]-1,pos[1],pos[2]),(pos[0],pos[1],pos[2]-1),(pos[0]+1,pos[1],pos[2]),(pos[0],pos[1],pos[2]+1)]
-		else:
-			s.target_pos=lst
-		super().__init__(position=pos,scale=.5,name='tksc',collider=b)
-		an.set_memory_glb_value(s,fps=22,sca=.001,model=LC.tikki_sculpt_anim)
-		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=2)
-		s.collider.visible=settings.debg_hitbox
-		s.anim_pause=False
-		s.reset_wait=wait
-		s.pos_index=0
-		s.speed=spd
-		s.tme=wait
-		del pos,spd,lst
-	def refr_anim(self):
-		s=self
-		s.new_index+=time.dt*s.fps
-		if s.new_index >= len(s.frames):
-			s.anim_pause=True
-			s.new_index=0
-		an.set_glb_frame(s)
-	def move_to_point(self):
-		s=self
-		if s.intersects(LC.ACTOR):
-			cc.get_damage(LC.ACTOR,rsn=2)
-		if distance(s.position,s.target_pos[s.pos_index]) < .1:
-			if s.pos_index != s.pos_index+1:
-				s.tme=s.reset_wait
-				s.anim_pause=False
-				if s.pos_index < len(s.target_pos)-1:
-					s.pos_index+=1
-				else:
-					s.pos_index=0
-			return
-		s.position=lerp(s.position,s.target_pos[s.pos_index],time.dt*s.speed)
-	def update(self):
-		if st.gproc():
-			return
-		s=self
-		if s.tme > 0:
-			s.tme-=time.dt
-			return
-		if not s.anim_pause:
-			s.refr_anim()
-		s.move_to_point()
-
 class WaterMine(Entity):
 	def __init__(self,pos,spd,drc=0):
 		s=self
-		self.lst={0:f'{omf}l3/water_mine/idle.glb',1:f'{omf}l3/water_mine/explode.glb'}
 		super().__init__(name='wtmn',position=pos,scale=.4,collider=b)
-		an.set_switch_glb_value(s,fps=22,sca=.002,lst=s.lst)
+		an.load_glb_mem_list(s,fps=22,sca=.002,lst={0:f'{omf}l3/water_mine/idle.glb',1:f'{omf}l3/water_mine/explode.glb'})
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.danger=True
 		s.speed=spd
@@ -554,7 +474,6 @@ class WaterMine(Entity):
 				s.switch_model(s.status)
 				sn.crate_audio(ID=9)
 				cc.get_damage(LC.ACTOR,rsn=4)
-				ef.Fireball(s)
 		if s.direc == 0:
 			s.x+=math.sin(time.time()*s.speed)*.015
 			return
@@ -578,11 +497,8 @@ class WaterMine(Entity):
 class LandMine(Entity):
 	def __init__(self,pos,push_y=1,push_z=1):
 		s=self
-		if not LC.land_mine_anim or LC.land_mine_anim == None:
-			LC.land_mine_anim={0:NodePath(gltf.load_model(f'{omf}l6/lmine/landmine_normal.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{omf}l6/lmine/landmine_explode.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(name='ldmn',position=pos,scale=.2)
-		an.load_glb_mem_list(s,fps=20,sca=.003,lst=LC.land_mine_anim)
+		an.load_glb_mem_list(s,fps=20,sca=.003,lst={0:f'{omf}l6/landmine/landmine_idle.glb',1:f'{omf}l6/landmine/landmine_explode.glb'})
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.push_y=push_y
 		s.push_z=push_z
@@ -608,7 +524,7 @@ class LandMine(Entity):
 		an.set_glb_frame(s)
 	def switch_status(self,n):
 		s=self
-		ef.Fireball(self)
+		Explosion(s.position,0,False)
 		sn.crate_audio(ID=9)
 		if st.aku_hit < 3:
 			LC.ACTOR.stun_direc=(s.y+s.push_y,s.z+s.push_z)
@@ -638,6 +554,111 @@ class LandMine(Entity):
 				s.tme-=time.dt
 				return
 			s.refr_anim()
+
+class Bullet(Entity):
+	def __init__(self,pos,drc=0,spd=1,rng=2):
+		s=self
+		if drc > 1:
+			drc=1
+		super().__init__(position=pos,scale=.5,rotation_y=270 if drc == 0 else 90,collider=b)
+		an.set_memory_glb_value(s,fps=20,sca=.001,model='res/npc/hunter/bullet.glb')
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
+		s.target_pos_x=s.x+rng if drc == 0 else s.x-rng
+		s.direc=drc
+		s.speed=spd
+		s.done=False
+		s.rng=rng
+	def update(self):
+		s=self
+		if st.gproc():
+			return
+		s=self
+		if s.intersects(LC.ACTOR):
+			get_damage(LC.ACTOR,rsn=2)
+		if abs(s.x-s.target_pos_x) < .05:
+			if not s.done:
+				s.done=True
+				Explosion(s.position,0)
+				destroy(s)
+				return
+		s.x=s.x-time.dt*s.speed if s.direc == 0 else s.x+time.dt*s.speed
+
+class Explosion(Entity):
+	def __init__(self,pos,ID,is_danger=True):
+		super().__init__(position=pos,scale=.5)
+		ef_col={0:color.orange,1:color.green,2:color.blue}[ID]
+		ef.Fireball(pos=self.position,col=ef_col)
+		ef.ExplosionEffect(pos,ef_col)
+		self.danger=is_danger
+		self.done=False
+		if ID == 0:
+			sn.crate_audio(ID=9)
+		if ID == 1:
+			sn.crate_audio(ID=10,pit=2.1)
+			invoke(lambda:sn.crate_audio(ID=9),delay=.075)
+		del pos,ID,ef_col,is_danger
+	def update(self):
+		if st.gproc():
+			return
+		s=self
+		if s.done:
+			destroy(s)
+			return
+		for nbc in tuple(scene.entities):
+			if not nbc or not nbc.collider:
+				continue
+			if distance(s,nbc) < 1:
+				if cc.is_box(nbc) and nbc.vnum not in (6,10):
+					if nbc.vnum in (3,11):
+						nbc.empty_destroy()
+					else:
+						nbc.box_destroy()
+				if cc.is_enemie(nbc) and not nbc.is_hitten:
+					cc.bash_enemie(nbc,s)
+				if s.danger:
+					if nbc == LC.ACTOR:
+						cc.get_damage(LC.ACTOR,rsn=4)
+		s.done=True
+
+class SpittingBall(Entity):
+	def __init__(self,pos,player_z):
+		s=self
+		super().__init__(position=pos,scale=.5,collider=b)
+		an.set_memory_glb_value(s,fps=0,sca=.1,model='res/npc/spitting_plant/spitter_ball.glb')
+		an.set_glb_color(s,col=color.black,UNLIT=True,brightness=1)
+		s.target_pos=(pos[0]+random.uniform(-.2,.2),pos[1],LC.ACTOR.z+random.uniform(.5,1))
+		s.spawn_pos=pos
+		s.landed=False
+		s.done=False
+		s.progress=0
+		s.speed=8
+		s.y+=.6
+		del pos,player_z
+	def explode(self):
+		Explosion(self.position,0)
+		destroy(self)
+	def update(self):
+		if st.gproc():
+			return
+		s=self
+		if s.landed:
+			if s.wait > 0:
+				s.wait-=time.dt
+				return
+			if not s.done:
+				s.done=True
+				s.explode()
+			return
+		if not s.landed:
+			s.progress=min(1,s.progress+time.dt*s.speed)
+			s.position=lerp(s.spawn_pos,s.target_pos,s.progress)
+			if s.intersects(LC.ACTOR).hit:
+				s.explode()
+				return
+			if s.progress >= 1:
+				s.landed=True
+				s.position=s.target_pos
+				s.wait=.5
 
 def multi_heat_tile(p,typ,ro_y,sca,CNT):
 	for mhx in range(CNT[0]):
@@ -682,12 +703,9 @@ class HeatTile(Entity):
 class LabPad(Entity):
 	def __init__(self,pos,ID,ltth=1.75):
 		s=self
-		if not LC.lab_pad_anim:
-			LC.lab_pad_anim={0:NodePath(gltf.load_model(f'{omf}l7/e_pad/0.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{omf}l7/e_pad/1.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(name='epad',position=pos,rotation_y=90,scale=.5,collider=b)
 		s.collider=BoxCollider(s,center=Vec3(0,-.1,0),size=Vec3(1.6,.2,1.6))
-		an.load_glb_mem_list(s,fps=24,sca=.002,lst=LC.lab_pad_anim)
+		an.load_glb_mem_list(s,fps=24,sca=.002,lst={0:f'{omf}l7/e_pad/0.glb',1:f'{omf}l7/e_pad/1.glb'})
 		an.set_glb_color(s,col=color.white,UNLIT=False,brightness=1.5)
 		s.active=False
 		s.locked=False
@@ -747,10 +765,8 @@ class LabPad(Entity):
 
 class LabTaser(Entity):
 	def __init__(self,pos,ID,height):
-		if not LC.lab_taser_anim:
-			LC.lab_taser_anim={0:NodePath(gltf.load_model(f'{omf}l7/lab_taser/lab_taser.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(name='ltts',position=(pos[0],pos[1]+height,pos[2]),scale=.1)
-		an.load_glb_mem_list(self,fps=22,sca=.0075,lst=LC.lab_taser_anim)
+		an.set_memory_glb_value(self,fps=22,sca=.0075,model=f'{omf}l7/lab_taser/lab_taser.glb')
 		an.set_glb_color(self,col=color.white,UNLIT=False,brightness=1.5)
 		self.height=height
 		self.ID=ID
@@ -770,6 +786,9 @@ class LabTaser(Entity):
 class WaterHit(Entity):## collider for water
 	def __init__(self,p,sc):
 		super().__init__(model=wfc,name='wtrh',collider=b,position=p,scale=(sc[0],.2,sc[1]),visible=False)
+		if settings.debg_gm:
+			self.collider=None
+			Entity(model=wfc,collider=b,scale=self.scale,position=self.position,visible=False)
 		del p,sc
 
 class FallingZone(Entity):## falling
@@ -780,11 +799,12 @@ class FallingZone(Entity):## falling
 		if self.intersects(LC.ACTOR):
 			cc.dth_event(LC.ACTOR,rsn=1)
 
-bldr=f'{omf}l8/boulder/boulder'
 class Boulder(Entity):
 	def __init__(self,pos,fldd):
 		s=self
-		super().__init__(model=f'{bldr}.ply',texture=f'{bldr}.png',position=pos,scale=.0016,rotation_x=-90,unlit=False)
+		super().__init__(position=pos,scale=.5)
+		an.set_memory_glb_value(s,fps=0,sca=.002,model=f'{omf}l8/boulder/boulder.glb')
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
 		s.imp_snd=Audio(sn.BLD_ROLL,loop=True,autoplay=False,volume=settings.SFX_VOLUME)
 		s.move_speed=1.8
 		s.ffly_drc=fldd
@@ -813,7 +833,7 @@ class Boulder(Entity):
 		s.active=False
 		s.rotation_x=0
 		s.collider=b
-		sn.obj_audio(ID=18)
+		sn.obj_audio(ID=17)
 		s.imp_snd.stop()
 		s.imp_snd.fade_out()
 	def reset_state(self):
@@ -873,9 +893,11 @@ class Boulder(Entity):
 		if s.active:
 			if not s.p_snd:
 				s.p_snd=True
-				sn.obj_audio(ID=16)
-				s.imp_snd.fade_in()
-				s.imp_snd.play()
+				sn.obj_audio(ID=15)
+				if settings.SFX_VOLUME > 0:
+					s.imp_snd.fade_in()
+					s.imp_snd.play()
+					s.imp_snd.volume=settings.SFX_VOLUME
 				return
 			s.npc_pathfinding()
 			s.refr()

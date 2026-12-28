@@ -1,16 +1,15 @@
 from ursina import Entity,BoxCollider,Vec3,SpotLight,color,distance,lerp,scene
-import _core,status,sound,ui,_loc,random,time,crate,settings
+import _core,status,sound,ui,_loc,random,time,crate,settings,animation,_debug_
 from ursina.ursinastuff import destroy
+from panda3d.core import NodePath
 from effect import GemFirework
+import gltf
 
-lfic='res/ui/icon/crash_live.png'
-w_pa='res/ui/icon/wumpa/'
-CRY='crystal/crystal'
-CLK='clock/clock'
-RLC='relic/relic'
+GEM_MAIN_SCALE=.0012
 i_path='res/item/'
 b='box'
 
+an=animation
 st=status
 cc=_core
 sn=sound
@@ -32,7 +31,7 @@ def spawn_wumpa(pos,cnt,c_prg=False):
 class WumpaFruit(Entity):
 	def __init__(self,p,c_prg):
 		s=self
-		super().__init__(model='quad',texture=f'{w_pa}w0.png',name='wmpf',position=(p[0],p[1],p[2]),scale=.22)
+		super().__init__(model='quad',texture=LC.wmp_texture[0],name='wmpf',position=(p[0],p[1],p[2]),scale=.22)
 		s.collider=BoxCollider(s,size=Vec3(1.25,1.25,1.25))
 		s.collider.visible=settings.debg_hitbox
 		s.max_frm=len(LC.wmp_texture)-1+.99
@@ -64,9 +63,9 @@ class WumpaFruit(Entity):
 				s.follow=True
 
 class ExtraLive(Entity):
-	def __init__(self,pos):
+	def __init__(self,pos):##mem texture
 		s=self
-		super().__init__(model='quad',texture=lfic,name='exlf',position=pos,scale=(.4,.3),collider=None,unlit=False)
+		super().__init__(model='quad',texture=LC.extra_life_texture,name='exlf',position=pos,scale=(.4,.3),collider=None,unlit=False)
 		s.collider=BoxCollider(s,size=Vec3(1.25,1.25,1.25))
 		s.collider.visible=settings.debg_hitbox
 		s.collected=False
@@ -84,28 +83,33 @@ class ExtraLive(Entity):
 				s.collected=True
 				s.collect()
 
-sh=f'{i_path}gemstone/gem_shine.png'
 class GemStone(Entity):
-	def __init__(self,pos,c,na=False):
+	def __init__(self,pos,ID):
 		s=self
-		s.gemID=c
-		ge=f'{i_path}gemstone/gem'
-		if c == 4:
-			ge=f'{i_path}gemstone/gem1'
-		elif c == 5:
-			ge=f'{i_path}gemstone/gem2'
-		gem_tex=f'{ge}.png' if not na else f'{ge}_a.png' #no alpha
-		super().__init__(model=f'{ge}.ply',texture=gem_tex,name='gem',scale=.0011,position=pos,rotation_x=-90,collider=b)
+		s.gemID=ID
+		if ID == 5:
+			mdl=f'{i_path}gemstone/2.glb'
+			gem_sca=GEM_MAIN_SCALE
+		elif ID == 4:
+			mdl=f'{i_path}gemstone/1.glb'
+			gem_sca=GEM_MAIN_SCALE
+		else:
+			mdl=f'{i_path}gemstone/0.glb'
+			gem_sca=GEM_MAIN_SCALE
+			if ID == 1:
+				gem_sca=(GEM_MAIN_SCALE,GEM_MAIN_SCALE/1.75,GEM_MAIN_SCALE)
+			elif ID == 3:
+				gem_sca=(GEM_MAIN_SCALE,GEM_MAIN_SCALE*1.5,GEM_MAIN_SCALE)
+		super().__init__(name='gem',scale=.5,position=pos,collider=b)
+		an.set_memory_glb_value(s,fps=0,sca=gem_sca,model=mdl)
 		s.collider.visible=settings.debg_hitbox
 		s.gem_visual()
-		if st.level_index == 8:
-			s.unlit=False
-		LC.C_GEM=s if (c > 0) else None
+		LC.C_GEM=s if (ID > 0) else None
 		s.check_block_position()
-		del ge,pos,c,s
+		del pos,ID,s,gem_sca
 	def check_block_position(self):
 		s=self
-		for vk in scene.entities[:]:
+		for vk in tuple(scene.entities):
 			if not vk or vk == s:
 				continue
 			if not isinstance(vk,GemStone):
@@ -113,30 +117,19 @@ class GemStone(Entity):
 			if distance(s,vk) < .2:
 				vk.position=(s.x,s.y+.225,s.z)
 		del vk
-	def set_gem_size(self):
-		s=self
-		if s.gemID in (1,3):
-			s.scale_z={1:s.scale_z/2,3:s.scale_z*1.5}[s.gemID]
-			return
-		s.scale_z=s.scale_z
 	def set_gem_color(self):
 		s=self
 		if s.gemID in LC.GEM_MESH_COLOR:
-			s.color=LC.GEM_MESH_COLOR[s.gemID]
+			an.set_glb_color(s,col=LC.GEM_MESH_COLOR[s.gemID],UNLIT=True,brightness=1.5,transparency=False)
 			return
-		s.color=LC.mesh_normal_gem_color
+		an.set_glb_color(s,col=LC.mesh_normal_gem_color,UNLIT=True,brightness=1.5,transparency=False)
 	def gem_visual(self):
 		s=self
 		s.set_gem_color()
-		s.set_gem_size()
-		gm_pos=(s.x-0,s.y+.32,s.z-.18) if s.gemID != 2 else (s.x-0,s.y+.32,s.z-.2)
-		s.shine=SpotLight(position=gm_pos,color=s.color)
 	def purge(self):
 		s=self
 		s.collider=None
 		LC.C_GEM=None
-		s.shine.color=color.black
-		destroy(s.shine)
 		destroy(s)
 	def collect(self):
 		if self.gemID == 0:
@@ -150,7 +143,6 @@ class GemStone(Entity):
 		self.purge()
 	def refr_func(self):
 		s=self
-		s.shine.color=color.black if (st.bonus_round) else color.gray
 		s.rotation_y-=time.dt*60
 	def update(self):
 		if st.gproc():
@@ -163,8 +155,10 @@ class GemStone(Entity):
 class EnergyCrystal(Entity):
 	def __init__(self,pos):
 		s=self
-		super().__init__(model=f'{i_path}{CRY}.ply',texture=f'{i_path}{CRY}.png',name='crys',scale=.0013,rotation_x=-90,position=pos,double_sided=True,color=color.magenta)
-		s.glow=Entity(model='quad',texture=f'{i_path}{CRY}_shine.png',scale=(.5,.8),position=s.position,color=color.magenta,unlit=False)
+		super().__init__(name='crys',scale=.5,position=pos)
+		an.set_memory_glb_value(s,fps=0,sca=.001,model=f'{i_path}crystal/crystal.glb')
+		an.set_glb_color(s,col=color.magenta,UNLIT=True,brightness=1.5,transparency=False)
+		s.glow=Entity(model='quad',texture=f'{i_path}crystal/crystal_shine.png',scale=(.3,.6),position=s.position,color=color.magenta,unlit=False)
 		s.collider=b
 		s.collider.visible=settings.debg_hitbox
 		del pos,s
@@ -186,18 +180,18 @@ class EnergyCrystal(Entity):
 
 class TimeTrialClock(Entity):
 	def __init__(self,pos):
-		super().__init__(model=f'{CLK}.ply',texture=f'{CLK}.png',position=pos,scale=.0035,color=color.rgb32(240,230,0),double_sided=True,rotation_x=-90,name='clock',collider=b)
+		super().__init__(position=pos,scale=.5,name='clock',collider=b)
+		an.set_memory_glb_value(self,fps=0,sca=.001,model=f'{i_path}clock/clock.glb')
+		an.set_glb_color(self,col=color.rgb32(240,230,0),UNLIT=bool(st.level_index != 8),brightness=1.5)
 		self.collider.visible=settings.debg_hitbox
 		self.rsp=90
-		if st.level_index == 8:
-			self.unlit=False
 	def transform_box(self,bp,l):
 		st.BOX_RESET.append((bp.vnum,bp.spawn_pos,bp.poly,bp.mark,bp.c_ID))
 		crate.spawn(ID=15,p=bp.position,l=l)
 		destroy(bp)
 	def check_boxes(self):
 		s=self
-		for v in scene.entities[:]:
+		for v in tuple(scene.entities):
 			if v:
 				if cc.is_box(v):
 					if v.vnum in (1,7):
@@ -225,7 +219,9 @@ class TimeTrialClock(Entity):
 class TimeRelic(Entity):
 	def __init__(self,pos,rank=0):
 		s=self
-		super().__init__(model=f'{i_path}{RLC}.ply',texture=f'{i_path}{RLC}.png',position=pos,scale=.004,rotation_x=-90,name='relic',unlit=False,collider=b)
+		super().__init__(position=pos,scale=.5,name='relic',collider=b)
+		an.set_memory_glb_value(s,fps=0,sca=.0012,model=f'{i_path}relic/relic.glb')
+		an.set_glb_transparency(s,alpha_type=3,alpha_value=50)
 		s.rank=rank
 		s.spd=60
 		del s,rank
@@ -240,7 +236,9 @@ class TimeRelic(Entity):
 		if st.relic_challange:
 			s.rank=cc.refresh_relic_rank(st.level_index)
 		s.rotation_y+=time.dt*s.spd
-		s.color=LC.relic_color[s.rank]
+		if s.color != LC.relic_color[s.rank]:
+			s.color=LC.relic_color[s.rank]
+			an.set_glb_color(s,col=LC.relic_color[s.rank],UNLIT=True,brightness=1.5)
 	def update(self):
 		if st.gproc():
 			return

@@ -42,14 +42,17 @@ def start_load():
 
 def load_object():
 	blh=.2
+	tw_col=color.light_gray
+	tw_sc=(-1,1,-1)
+	tw_scr=(-1,1,1)
 	o.StartRoom(pos=(0,0,-64.2))
 	o.BonusPlatform(pos=(9+.75*6,.5,-22))
-	o.GemPlatform(pos=(16.9,.4,-.1),t=GEM_VNUM)
-	o.SkullPlatform(pos=(35.5,1.1,4.7),typ=1)
+	o.GemPlatform(pos=(16.9,.4,-.1),ID=GEM_VNUM)
+	o.SkullPlatform(pos=(35.5,1.1,4.7),ID=1)
 	dg.FallingZone(pos=(0,-2,0),s=(150,.3,128))
 	o.ObjType_Background(ID=3,sca=(800,120),pos=(50,-38,128),col=color.rgb32(160,160,170),txa=(2,1),UL=True)
-	o.ObjType_Floor(ID=5,pos=(0,blh,-56),sca=(.03,.03,.03),rot=(0,-90,0))
-	o.ObjType_Floor(ID=5,pos=(5.4,blh,-56),sca=(.03,.03,-.03),rot=(0,-90,0))
+	o.ObjType_Floor(ID=6,pos=(0,blh,-56),sca=tw_sc,rot=(0,-90,0),col=tw_col)
+	o.ObjType_Floor(ID=6,pos=(5.4,blh,-56),sca=tw_scr,rot=(0,-90,0),col=tw_col)
 	o.spw_block(ID=4,ro_y=-90,p=(0,blh,-61),vx=[1,3])
 	o.spw_block(ID=4,ro_y=-90,p=(0,blh,-61+.75*5),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2,blh,-56),vx=[1,1])
@@ -58,7 +61,7 @@ def load_object():
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-55.25),vx=[1,2])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-55.25+.75*4),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-50.5),vx=[1,1])
-	o.ObjType_Corridor(ID=1,pos=(2.7,blh-.5,-47),rot=(0,0,0))
+	o.ObjType_Corridor(ID=1,pos=(2.7,blh,-47))
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-44),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-44+.75*2),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-44+.75*4),vx=[1,1])
@@ -66,13 +69,13 @@ def load_object():
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*1,blh,-44+.75*7),vx=[3,1])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-44+.75*9),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(1.2+.75*2,blh,-44+.75*11),vx=[1,1])
-	o.ObjType_Floor(ID=5,pos=(2.7,blh,-33),sca=(.03,.03,.03),rot=(0,-90,0))
+	o.ObjType_Floor(ID=6,pos=(2.7,blh,-33),sca=tw_sc,rot=(0,-90,0),col=tw_col)
 	o.LoosePlatform(pos=(5,.2,-33),t=0)
 	o.LoosePlatform(pos=(6.5,.2,-33),t=0)
 	o.LoosePlatform(pos=(8,.2,-33),t=0)
 	o.spw_block(ID=4,ro_y=-90,p=(9,blh,-33),vx=[2,1])
 	o.spw_block(ID=4,ro_y=-90,p=(9+.75*4,blh,-33),vx=[1,3])
-	o.ObjType_Corridor(ID=1,pos=(12,blh-.5,-28.5),rot=(0,0,0))
+	o.ObjType_Corridor(ID=1,pos=(12,blh,-28.5))
 	o.spw_block(ID=4,ro_y=-90,p=(9+.75*4,blh,-25),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(9+.75*4,blh,-23.5),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(9+.75*4,blh,-22),vx=[3,1])
@@ -80,10 +83,10 @@ def load_object():
 	o.LoosePlatform(pos=(9+.75*4,.2,-19),t=0)
 	o.LoosePlatform(pos=(9+.75*4,.2,-17.5),t=0)
 	o.LoosePlatform(pos=(9+.75*4,.2,-16),t=0)
-	o.ObjType_Corridor(ID=1,pos=(12,blh-.5,-13),rot=(0,0,0))
-	o.ObjType_Corridor(ID=1,pos=(12,blh-.5,-10),rot=(0,0,0))
+	o.ObjType_Corridor(ID=1,pos=(12,blh,-13))
+	o.ObjType_Corridor(ID=1,pos=(12,blh,-10))
 	o.spw_block(ID=4,ro_y=-90,p=(9+.75*4,blh,-8.1),vx=[1,1])
-	o.ObjType_Floor(ID=5,pos=(12,blh,-6.9),sca=(.03,.03,.03),rot=(0,-90,0))
+	o.ObjType_Floor(ID=6,pos=(12,blh,-6.9),sca=tw_sc,rot=(0,-90,0),col=tw_col)
 	o.spw_block(ID=4,ro_y=-90,p=(13.2,blh,-7),vx=[1,4])
 	o.spw_block(ID=4,ro_y=-90,p=(13.2,blh,-7+.75*5.5),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(13.2,blh,-7+.75*8),vx=[1,1])
@@ -97,8 +100,8 @@ def load_object():
 	o.spw_block(ID=4,ro_y=-90,p=(22+.75*4,blh,-7+.75*13),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(22+.75*6,blh,-7+.75*8),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(22+.75*8,blh,-7+.75*8),vx=[1,1])
-	o.ObjType_Floor(ID=5,pos=(25,blh,4.65),sca=(.03,.03,.03),rot=(0,-90,0))
-	o.ObjType_Floor(ID=5,pos=(29.95,blh,-7+.75*8),sca=(.03,.03,-.03),rot=(0,-90,0))
+	o.ObjType_Floor(ID=6,pos=(25,blh,4.65),sca=tw_sc,rot=(0,-90,0),col=tw_col)
+	o.ObjType_Floor(ID=6,pos=(29.95,blh,-7+.75*8),sca=tw_scr,rot=(0,-90,0),col=tw_col)
 	for lp0 in range(3):
 		o.LoosePlatform(pos=(26.6+lp0,.3+lp0/3,4.7),t=1)
 	blk=1.1
@@ -124,8 +127,8 @@ def load_object():
 	o.spw_block(ID=4,ro_y=-90,p=(30+.75*26,blk,4.7+.75),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(30+.75*28,blk,4.7+.75),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(30+.75*30,blk,4.7+.75),vx=[1,1])
-	o.ObjType_Floor(ID=5,pos=(35.5,blk,9.6),sca=(.03,.03,.03),rot=(0,-90,0))
-	o.ObjType_Floor(ID=5,pos=(37.175,blk-.001,9.6),sca=(.03,.03,-.03),rot=(0,-90,0))
+	o.ObjType_Floor(ID=6,pos=(35.5,blk,9.6),sca=tw_sc,rot=(0,-90,0),col=tw_col)
+	o.ObjType_Floor(ID=6,pos=(37.175,blk,9.6),sca=tw_scr,rot=(0,-90,0),col=tw_col)
 	o.spw_block(ID=4,ro_y=-90,p=(30+.75*31,blk,4.7+.75),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(30+.75*31,blk,4.7+.75*3),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(30+.75*31,blk,4.7+.75*5),vx=[1,1])
@@ -161,7 +164,7 @@ def load_object():
 	dg.MonkeySculpture(typ=2,p_wait=5,pos=(51.4,1.1,20.2),ro_y=90)
 	# background objects
 	ccw=color.white
-	sk=.03
+	sk=.175
 	o.ObjType_Wall(ID=3,pos=(-3,-1,-58),ro_y=30,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(5,-1,-52),ro_y=40,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(0,-1,-52),ro_y=0,sca=sk)
@@ -188,16 +191,16 @@ def load_object():
 	o.ObjType_Wall(ID=3,pos=(13,-.8,2),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(16,-.7,4),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(19,-.8,2),ro_y=90,sca=sk)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(23,-1,7),ro_y=-70,sca=.08)
+	rrsc=.3
+	o.ObjType_Scene(ID=9,col=color.white,pos=(23,-1,7),ro_y=-70,sca=rrsc)
 	o.ObjType_Wall(ID=3,pos=(26,-.7,8),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(29,-.7,10),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(31,0,9),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(32,0,8),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(33,.3,12),ro_y=0,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(36,-.5,7.3),ro_y=90,sca=sk)
-	####o.RuinRuins(pos=(37.5,-.6,7),ro_y=45,typ=1)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(48,-.8,-4),ro_y=100,sca=.08)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(40,-.8,-3.5),ro_y=-100,sca=.08)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(48,-.8,-4),ro_y=100,sca=rrsc)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(40,-.8,-3.5),ro_y=-100,sca=rrsc)
 	o.ObjType_Wall(ID=3,pos=(36,.6,12),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(39,.6,14),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(42,.6,10),ro_y=90,sca=sk)
@@ -207,18 +210,18 @@ def load_object():
 	o.ObjType_Wall(ID=3,pos=(52,0,24),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(53.5,.4,26),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(57,.45,26),ro_y=90,sca=sk)
-	o.ObjType_Scene(ID=9,pos=(50,0,16),ro_y=-90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(51,.4,31),ro_y=-70,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(56,0,9),ro_y=90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(58,0,24),ro_y=90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(-3.5,-1,-54),ro_y=-90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(8.5,-.6,-53),ro_y=70,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(-1,-1,-40),ro_y=90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(9,-.8,-24),ro_y=-90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(16,-.8,-24),ro_y=90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(16,-.8,-9),ro_y=90,sca=.08,col=ccw)
-	o.ObjType_Scene(ID=9,pos=(9,-1,-9),ro_y=90,sca=.08,col=ccw)
-	o.EndRoom(pos=(56.5,2.8,31.6),c=color.rgb32(180,200,200))
+	o.ObjType_Scene(ID=9,pos=(50,0,16),ro_y=-90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(51,.4,31),ro_y=-70,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(56,0,9),ro_y=90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(58,0,24),ro_y=90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(-3.5,-1,-54),ro_y=-90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(8.5,-.6,-53),ro_y=70,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(-1,-1,-40),ro_y=90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(9,-.8,-24),ro_y=-90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(16,-.8,-24),ro_y=90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(16,-.8,-9),ro_y=90,sca=rrsc,col=ccw)
+	o.ObjType_Scene(ID=9,pos=(9,-1,-9),ro_y=90,sca=rrsc,col=ccw)
+	o.EndRoom(pos=(54.5,2.8,31.6),c=color.rgb32(180,200,200))
 	del sk
 def load_crate():
 	mt.crate_row(ID=4,POS=(5.3+.32,.36,-56),CNT=1,WAY=2)
@@ -353,7 +356,7 @@ def bonus_zone():
 	mt.wumpa_row(POS=(26.8+.32*11,-35.9+.32,U),CNT=2,WAY=2)
 	mt.wumpa_row(POS=(26.8+.32*12,-35.9,U),CNT=2,WAY=2)
 	#background
-	sk=.03
+	sk=.175
 	o.ObjType_Wall(ID=3,pos=(-2.5,-37,U+1),ro_y=45,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(0,-37,U+2),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(3,-36.8,U+2),ro_y=90,sca=sk)
@@ -373,7 +376,7 @@ def bonus_zone():
 	del sk
 def gem_zone():
 	bnh=-2.5
-	sk=.03
+	sk=.175
 	dg.FallingZone(pos=(200,-5,0),s=(40,1,80))
 	o.spw_block(ID=4,ro_y=-90,p=(200,bnh,U),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(200,bnh,U+1.5),vx=[2,1])
@@ -420,8 +423,8 @@ def gem_zone():
 	mt.crate_plane(ID=12,POS=(200,-2.5+.16,6.5),CNT=[1,3])
 	mt.crate_wall(ID=12,POS=(196.5,-2.5+.16,6.5),CNT=[1,2])
 	#background
-	o.ObjType_Scene(ID=9,col=color.white,pos=(197.5,-4,0),ro_y=-60,sca=.08)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(209,-4,2),ro_y=90,sca=.08)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(197.5,-4,0),ro_y=-60,sca=.3)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(209,-4,2),ro_y=90,sca=.3)
 	o.ObjType_Wall(ID=3,pos=(202,-3,4),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(204,-3.2,3),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(199,-3,5),ro_y=90,sca=sk)
@@ -433,16 +436,16 @@ def gem_zone():
 	o.ObjType_Wall(ID=3,pos=(206.5,-2.4,8.2),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(209,-2.6,9.2),ro_y=90,sca=sk)
 	o.ObjType_Wall(ID=3,pos=(192.3,-2.9,7.6),ro_y=0,sca=sk)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(197,-4,16),ro_y=90,sca=.08)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(191,-4,16),ro_y=-90,sca=.08)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(198,-4,32),ro_y=90,sca=.08)
-	o.ObjType_Scene(ID=9,col=color.white,pos=(191,-4,32),ro_y=-90,sca=.08)
-	o.EndRoom(pos=(195.5,-1.01,37.7),c=color.rgb32(220,100,220))
+	o.ObjType_Scene(ID=9,col=color.white,pos=(197,-4,16),ro_y=90,sca=.3)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(191,-4,16),ro_y=-90,sca=.3)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(198,-4,32),ro_y=90,sca=.3)
+	o.ObjType_Scene(ID=9,col=color.white,pos=(191,-4,32),ro_y=-90,sca=.3)
+	o.EndRoom(pos=(193.5,-1.01,37.7),c=color.rgb32(220,100,220))
 	del sk
 def skull_zone():
 	bcx=-200
 	bcp=1
-	o.SkullPlatform(pos=(-198.2,1.2,33.5),typ=1)
+	o.SkullPlatform(pos=(-198.2,1.2,33.5),ID=1)
 	#danger
 	dg.FallingZone(pos=(bcx,-2,30),s=(50,1,100))
 	dg.MonkeySculpture(typ=2,p_wait=3,pos=(bcx-1,1,1),ro_y=90)
@@ -475,7 +478,7 @@ def skull_zone():
 	o.spw_block(ID=4,ro_y=-90,p=(bcx-.75,bcp,18.5+.75),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(bcx+.75,bcp,18.5+.75),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(bcx,bcp,21.5),vx=[1,6])
-	o.ObjType_Corridor(ID=1,pos=(bcx,bcp-.5,28),rot=(0,0,0))
+	o.ObjType_Corridor(ID=1,pos=(bcx,bcp,28))
 	o.spw_block(ID=4,ro_y=-90,p=(bcx,bcp,30.5),vx=[1,5])
 	o.spw_block(ID=4,ro_y=-90,p=(bcx-.75,bcp,30.5+.75*2),vx=[1,1])
 	o.spw_block(ID=4,ro_y=-90,p=(bcx+.75,bcp,30.5+.75*4),vx=[1,1])
@@ -523,5 +526,4 @@ def skull_zone():
 	o.ObjType_Scene(ID=9,col=color.white,pos=(bcx+4,0,29),ro_y=-100,sca=.0825)
 	o.ObjType_Scene(ID=9,col=color.white,pos=(bcx+4,0,37),ro_y=-100,sca=.0825)
 	o.ObjType_Scene(ID=9,col=color.white,pos=(bcx,0,46),ro_y=-100,sca=.0825)
-
 	del bcp,bcx

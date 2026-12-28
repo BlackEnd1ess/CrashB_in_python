@@ -3,13 +3,16 @@ from ursina import Entity,window
 ##level respawn
 checkpoint=None
 
+##pause ui type
+PAUSE_UI_STYLE='CB2'
+
 ## warp room music index
 WARP_ROOM_MUSIC=1
 
 ## game progress items
 COLOR_GEM=[]
 CLEAR_GEM=[]
-CRYSTAL=[]
+CRYSTAL=[1]
 RELIC=[]
 
 ## reset instances

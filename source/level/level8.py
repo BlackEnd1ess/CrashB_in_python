@@ -45,42 +45,58 @@ def start_load():
 
 def load_object():
 	o.StartRoom(pos=(8,.5,-1))
-	o.EndRoom(pos=(61.5,2,152.6),c=color.light_gray)
+	o.EndRoom(pos=(59.5,2,152.6),c=color.light_gray)
 	o.BonusPlatform(pos=(35,4.3,61))
-	o.GemPlatform(pos=(61.8,2,111.5),t=GEM_VNUM)
+	o.GemPlatform(pos=(61.8,2,111.5),ID=GEM_VNUM)
 	#skybox
-	o.ObjType_Background(ID=4,pos=(8,10,200),sca=(400,300),txa=(1,1),col=color.rgb32(50,100,100),UL=True)
+	o.ObjType_Background(ID=4,pos=(8,10,200),sca=(400,300),txa=(1,1),col=color.rgb32(50,100,100),UL=False)
 	#wall
-	o.ObjType_Wall(ID=7,pos=(6,0,10),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(10.5,0,6),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(19,0,44),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(24.5,0,40),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(19,0,54),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(24.5,0,50),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(15,0,64),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(28,0,64),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(43,0,65),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(54,0,65),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(34,0,71),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(45,0,71),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(56,0,113),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(70,0,113),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(84,0,113.5),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(49.5,1.8,86.5),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(55.5,1.8,82.5),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(57,-.5,131.5),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(64,-.5,127.5),ro_y=0,sca=.5,col=color.dark_gray)
+	wall_color=color.gray
+	wall_scale=.6
+	o.ObjType_Scene(ID=2,pos=(6.1,0,7.8),ro_y=180,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(6.1+4.4,0,7.8),ro_y=0,sca=wall_scale,col=wall_color)
+	for lwk in range(3):
+		o.ObjType_Scene(ID=2,pos=(18.5,0,39.7+lwk*9),ro_y=180,sca=wall_scale,col=wall_color)
+		o.ObjType_Scene(ID=2,pos=(18.5+5.5,0,39.7+lwk*9),ro_y=0,sca=wall_scale,col=wall_color)
+	o.ObjType_Wall(ID=1,pos=(19.2,1.5,59.6),sca=1.15,ro_y=-90,col=wall_color)
+	o.ObjType_Wall(ID=1,pos=(23,1.5,59.6),sca=1.15,ro_y=-90,col=wall_color)
+	o.ObjType_Wall(ID=1,pos=(27,1.5,59.6),sca=1.15,ro_y=-90,col=wall_color)
+	o.ObjType_Wall(ID=1,pos=(54.7,1.5,112),sca=1.15,ro_y=-90,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(52.5-3.1,3,82),ro_y=180,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(52.5+3.1,3,82),ro_y=0,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(52.5-3.1,3,82+9),ro_y=180,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(52.5+3.1,3,82+9),ro_y=0,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(60-4,0,129-.3),ro_y=180,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(60+4,0,129-.3),ro_y=0,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(60-4,0,138-.3),ro_y=180,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(60+4,0,138-.3),ro_y=0,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(60-4,0,147-.3),ro_y=180,sca=wall_scale,col=wall_color)
+	o.ObjType_Scene(ID=2,pos=(60+4,0,147-.3),ro_y=0,sca=wall_scale,col=wall_color)
+	
+	o.ObjType_Wall(ID=1,pos=(34,1.5,67.8),sca=1.15,ro_y=-90,col=wall_color)
+	o.ObjType_Wall(ID=1,pos=(38,1.5,67.8),sca=1.15,ro_y=-90,col=wall_color)
+	o.ObjType_Wall(ID=1,pos=(42,1.5,67.8),sca=1.15,ro_y=-90,col=wall_color)
+	del wall_scale,wall_color,lwk
 	#shards
-	o.ObjType_Deco(ID=4,pos=(8,0,22.2),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(20.2,0,35.4),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(23.5,0,35.4),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(54,2,78.9),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(53.85,2,90.3),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(58.7,0,124.6),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(62.4,0,124.6),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(7.5,.1,22.2),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(10,.1,22.2),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(19.7,.2,35.4),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(21.3,.2,35.4),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(23.5,.2,35.4),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(54,2,78.9),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(53.85,2.3,90.3),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(57.2,.2,124.5),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(59.2,.2,124.5),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(61.8,.2,124.5),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(62.3,.2,124.5),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(59.7,.2,137.4),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(61.3,.2,137.4),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(58,.2,147.7),sca=1.1,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(63,.2,147.7),sca=.8,rot=(0,-90,0),col=color.azure,UL=True)
+
 	#dangers
-	dg.Role(pos=(52.5,2.5+.75,84),di=0)
-	dg.Role(pos=(52.5,2.5+.75,86),di=1)
+	dg.Role(pos=(52.5,2.5+.75,84),rng=2,spd=3,delay=.5,mode=1)
+	dg.Role(pos=(52.5,2.5+.75,86),rng=2,spd=3,delay=.5,mode=0)
 	#water
 	o.ObjType_Water(pos=(8,.2,90),sca=(128,180),txs=(128,180),al=.96,rot=(0,0,0),col=color.rgb32(0,65,65),spd=0,UL=True)
 	#ice floor
@@ -98,15 +114,13 @@ def load_object():
 	o.multi_ice_floor(pos=(60.5,-.5,140),cnt=[1,8])
 	o.multi_ice_floor(pos=(61.5,-.5,146),cnt=[1,1])
 	#snow ptf
-	dgg=color.rgb32(60,60,60)
+	dgg=color.gray
 	o.ObjType_Movable(ID=1,pos=(53,1.5,107),ptm=0,col=dgg,UL=True)
 	o.ObjType_Movable(ID=1,pos=(53.4,1.5,108.5),ptm=0,col=dgg,UL=True)
 	o.ObjType_Movable(ID=1,pos=(53,1.5,110),ptm=0,col=dgg,UL=True)
-	
 	o.ObjType_Movable(ID=1,pos=(60.5,.5,133.5),ptm=0,col=dgg,UL=True)
 	o.ObjType_Movable(ID=1,pos=(60.5,.5,135),ptm=0,col=dgg,UL=True)
 	o.ObjType_Movable(ID=1,pos=(60.5,.5,136.5),ptm=0,col=dgg,UL=True)
-	
 	o.ObjType_Movable(ID=1,pos=(21.6,.3,54.7),ptm=0,col=dgg,UL=True)
 	del dgg
 	#blocks
@@ -114,7 +128,7 @@ def load_object():
 	o.spw_block(ID=1,p=(8,-.5,3.5),vx=[1,1],ro_y=180)
 	o.spw_block(ID=1,p=(8,-.5,3),vx=[1,1],ro_y=180)
 	o.spw_block(ID=1,p=(8,-.5,2.5),vx=[1,1],ro_y=180)
-	o.spw_block(ID=1,p=(7,-.5,7.5),vx=[5,5],ro_y=180)
+	o.spw_block(ID=1,p=(7.5,-.5,7.5),vx=[3,5],ro_y=180)
 	o.spw_block(ID=1,p=(11,0,22),vx=[1,1],ro_y=180)
 	o.spw_block(ID=1,p=(11,-.25,21),vx=[1,1],ro_y=180)
 	o.spw_block(ID=1,p=(13,0,22),vx=[2,1],ro_y=180)
@@ -242,7 +256,7 @@ def load_crate():
 def load_npc():
 	n.Firefly(pos=(8,1,4.5))
 	#enemies
-	n.spawn(ID=4,POS=(8.2,.50,9.4),DRC=0,RNG=1)
+	#n.spawn(ID=4,POS=(8.2,.50,9.4),DRC=0,RNG=1)
 	n.spawn(ID=4,POS=(19.5,2,25.9),DRC=0,RNG=1)
 	n.spawn(ID=5,POS=(21.6,.5,42.3),DRC=0,RNG=1)
 	n.spawn(ID=4,POS=(21.8,.5,46.5),DRC=0,RNG=1)
@@ -297,10 +311,13 @@ def load_wumpa():
 def bonus_zone():
 	o.HitBox(pos=(0,-35,U+.2),sca=(80,20,.1))
 	o.ObjType_Water(pos=(0,-38.5,0),sca=(128,32),txs=(128,32),al=.96,rot=(0,0,0),col=color.rgb32(0,65,65),spd=0,UL=True)
-	o.ObjType_Wall(ID=7,pos=(0,-39,2),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(12,-39,2),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(-1,-38,4),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(11,-38,4),ro_y=-90,sca=.5,col=color.dark_gray)
+	o.BonusPlatform(pos=(17.2,-35.8,U))
+	hill_scale=.7
+	o.ObjType_Wall(ID=7,pos=(0,-39,2),ro_y=-90,sca=hill_scale,col=color.dark_gray)
+	o.ObjType_Wall(ID=7,pos=(12,-39,2),ro_y=-90,sca=hill_scale,col=color.dark_gray)
+	o.ObjType_Wall(ID=7,pos=(-1,-38,4),ro_y=-90,sca=hill_scale,col=color.dark_gray)
+	o.ObjType_Wall(ID=7,pos=(11,-38,4),ro_y=-90,sca=hill_scale,col=color.dark_gray)
+	del hill_scale
 	#blocks
 	o.spw_block(ID=1,p=(-2.5,-38,U),vx=[1,1],ro_y=180)
 	o.spw_block(ID=1,p=(-1,-38,U),vx=[2,1],ro_y=180)
@@ -311,16 +328,16 @@ def bonus_zone():
 	o.spw_block(ID=1,p=(11,-37,U),vx=[1,1],ro_y=180)
 	o.spw_block(ID=1,p=(13,-37,U),vx=[4,1],ro_y=180)
 	#ice shards
-	o.ObjType_Deco(ID=4,pos=(-.3,-37,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(1.5,-36.5,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(3.2,-38,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(4.4,-38,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(5.6,-38,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(7.3,-36,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(8.6,-36,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(11,-36,U+.4),sca=.3,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(13.8,-36,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(15.2,-36,U+.4),sca=.5,rot=(-90,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(-.3,-37,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(1.5,-36.5,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(3.2,-38,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(4.4,-38,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(5.6,-38,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(7.3,-36,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(8.6,-36,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(11,-36,U+.4),sca=.5,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(13.8,-36,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
+	o.ObjType_Deco(ID=2,pos=(15.2,-36,U+.4),sca=.7,rot=(0,-90,0),col=color.azure,UL=True)
 	#wumpa fruits
 	mt.wumpa_row(POS=(-.2,-36.80,-3.2),CNT=2,WAY=0)
 	mt.wumpa_row(POS=(.7,-36.30,-3.2),CNT=2,WAY=0)
@@ -356,17 +373,17 @@ def bonus_zone():
 	c.spawn(ID=1,p=(14.3,-34.5,U-j))
 	c.spawn(ID=12,p=(14.3,-34.5+.32,U-j))
 	c.spawn(ID=12,p=(15.3,-36+.16,U-j))
-	#
-	o.BonusPlatform(pos=(17.2,-35.8,U))
 	del j
 
 def gem_zone():
 	q=200
 	dg.FallingZone(pos=(q,-6,0),s=(32,1,128))
-	dg.Boulder(pos=(q,.5,-8),fldd=[(q,-1.5,-20),(q,-1.5,-30),(q,-1.5,-47.7)])
-	dg.Boulder(pos=(q,-.5,-49.5),fldd=[(q,-1.5,-53),(q,-2.5,-57),(q,-2.5,-75),(q,-3,-83),(q,-3.5,-93)])
+	dg.Boulder(pos=(q,.5,-8),fldd=[(q,-2,-20),(q,-2,-30),(q,-2.5,-47.7)])
+	dg.Boulder(pos=(q,-.5,-49.5),fldd=[(q,-1.5,-53),(q,-2.5,-57),(q,-2.5,-75),(q,-3,-83),(q,-4,-93)])
 	o.HitBox(pos=(200,-3,0),sca=(10,10,1))
 	o.HitBox(pos=(200,-6,-100),sca=(10,10,.5))
+	o.HitBox(pos=(198.1,-4,-50),sca=(.5,15,120))
+	o.HitBox(pos=(202,-4,-50),sca=(.5,15,120))
 	#blocks
 	o.spw_block(ID=1,p=(198,-3,-10.5),vx=[5,13],ro_y=180)
 	o.spw_block(ID=1,p=(199,-3.4,-11.5),vx=[1,1],ro_y=180)
@@ -375,10 +392,10 @@ def gem_zone():
 	o.spw_block(ID=1,p=(199.8,-4,-16),vx=[1,3],ro_y=180)
 	o.spw_block(ID=1,p=(198,-4,-33.5),vx=[5,16],ro_y=180)
 	o.spw_block(ID=1,p=(200.5,-4,-36.5),vx=[1,2],ro_y=180)
-	o.spw_block(ID=1,p=(198.5,-4,-53.5),vx=[5,16],ro_y=180)
-	o.spw_block(ID=1,p=(198.5,-5,-61.5),vx=[5,8],ro_y=180)
-	o.spw_block(ID=1,p=(198.5,-5,-83.3),vx=[5,12],ro_y=180)
-	o.spw_block(ID=1,p=(198.5,-6,-99.5),vx=[5,12],ro_y=180)
+	o.spw_block(ID=1,p=(197.5,-4,-53.5),vx=[7,16],ro_y=180)
+	o.spw_block(ID=1,p=(197.5,-5,-61.5),vx=[7,8],ro_y=180)
+	o.spw_block(ID=1,p=(197.5,-5,-83.3),vx=[7,12],ro_y=180)
+	o.spw_block(ID=1,p=(197.5,-6,-99.5),vx=[7,12],ro_y=180)
 	#ice floors
 	o.multi_ice_floor(pos=(200.6,-5,-71.5),cnt=[1,10])
 	#corridors -> trigger boulder
@@ -386,42 +403,37 @@ def gem_zone():
 	o.ObjType_Corridor(ID=0,pos=(q,-3,-49.5))
 	o.ObjType_Corridor(ID=0,pos=(q,-5,-95))
 	#mv platforms
-	o.ObjType_Movable(ID=1,pos=(q,-4.5,-84.8),ptm=0,col=color.gray,UL=True)
-	o.ObjType_Movable(ID=1,pos=(q,-5,-85.8),ptm=2,tu=1,rng=.8,pts=1.5,ptw=1,col=color.gray,UL=True)
-	o.ObjType_Movable(ID=1,pos=(q,-5.5,-86.8),ptm=0,col=color.gray,UL=True)
+	o.ObjType_Movable(ID=1,pos=(q,-4.5,-84.8),ptm=0,col=color.light_gray,UL=True)
+	o.ObjType_Movable(ID=1,pos=(q,-5,-85.8),ptm=2,tu=1,rng=.8,pts=1.5,ptw=1,col=color.light_gray,UL=True)
+	o.ObjType_Movable(ID=1,pos=(q,-5.3,-86.8),ptm=0,col=color.light_gray,UL=True)
 	#walls
-	o.ObjType_Wall(ID=7,pos=(200,-2.7,1),ro_y=-90,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(197.5,-2.7,4),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(202.5,-2.7,0),ro_y=0,sca=.5,col=color.dark_gray)
-	for wbk in range(7):
-		o.ObjType_Wall(ID=7,pos=(197.5,-4.4,4-wbk*12),ro_y=180,sca=.5,col=color.dark_gray)
-		o.ObjType_Wall(ID=7,pos=(202.5,-4.4,0-wbk*12),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(197.5,-4.4,-76),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(202.5,-4.4,-80),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(197.5,-6,-76-12),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(202.5,-6,-80-12),ro_y=0,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(197.5,-6,-76-24),ro_y=180,sca=.5,col=color.dark_gray)
-	o.ObjType_Wall(ID=7,pos=(202.5,-6,-80-24),ro_y=0,sca=.5,col=color.dark_gray)
+	o.ObjType_Wall(ID=7,pos=(200,-2,.5),ro_y=-90,sca=.6,col=color.white)
+	for wbk in range(40):
+		if wbk > 25:
+			wa_y=-5.2
+		else:
+			wa_y=-3.5
+		o.ObjType_Wall(ID=1,pos=(198.3,wa_y,4-wbk*3.3),ro_y=180,sca=1,col=color.white)
+		o.ObjType_Wall(ID=1,pos=(201.7,wa_y,0-wbk*3.3),ro_y=0,sca=1,col=color.white)
 	#ice shards
-	o.ObjType_Deco(ID=4,pos=(8,0,22.2),sca=1,rot=(-90,-90,0),col=color.azure,UL=True)
-	o.ObjType_Deco(ID=4,pos=(199,-3.1,-20.8),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(199.8,-3.1,-20.8),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.1,-3.1,-23),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.9,-3.1,-23),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200,-3.1,-27.7),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.7,-3.1,-39.6),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(199.5,-3.1,-41.4),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.6,-3.1,-43.1),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(198.9,-4.1,-57.1),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.7,-4.1,-57.1),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(199.3,-4.1,-61.9),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.7,-4.1,-74.0),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(199.5,-4.1,-75.8),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.4,-4.1,-77.1),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.1,-4.1,-80.3),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(199.1,-4.1,-81.7),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(199.2,-5.1,-89.6),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
-	o.ObjType_Deco(ID=4,pos=(200.8,-5.1,-91.4),sca=.6,rot=(-90,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199,-3.1,-20.8),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199.8,-3.1,-20.8),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.1,-3.1,-23),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.9,-3.1,-23),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200,-3.1,-27.7),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.7,-3.1,-39.6),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199.5,-3.1,-41.4),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.6,-3.1,-43.1),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(198.9,-4.1,-57.1),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.7,-4.1,-57.1),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199.3,-4.1,-61.9),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.7,-4.1,-74.0),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199.5,-4.1,-75.8),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.4,-4.1,-77.1),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.1,-4.1,-80.3),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199.1,-4.1,-81.7),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(199.2,-5.1,-89.6),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
+	o.ObjType_Deco(ID=2,pos=(200.8,-5.1,-91.4),sca=.6,rot=(0,-90,0),col=color.azure,UL=True,htb=True)
 	#water
 	o.ObjType_Water(pos=(q,-3.3,-15),sca=(6,8),txs=(6,8),al=.96,rot=(0,0,0),col=color.rgb32(0,65,65),spd=0,UL=True)
 	o.ObjType_Water(pos=(q,-3.3,-36),sca=(6,6),txs=(6,6),al=.96,rot=(0,0,0),col=color.rgb32(0,65,65),spd=0,UL=True)
@@ -489,5 +501,5 @@ def gem_zone():
 	mt.wumpa_row(POS=(199.1,-3.80,-79.7),CNT=4,WAY=0)
 	mt.wumpa_row(POS=(199.2,-3.80,-81.0),CNT=4,WAY=0)
 	#firefly
-	o.GemPlatform(pos=(200,-4.7,-99),t=3)
+	o.GemPlatform(pos=(200,-4.7,-99),ID=3)
 	del q,wbk

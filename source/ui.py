@@ -1,6 +1,7 @@
-from ursina import Entity,Audio,Text,camera,color,scene,invoke,lerp,distance,application,world_position_to_screen_position,load_texture
-import status,_core,_loc,sound,settings,warproom,level,time,random
+from ursina import Entity,Audio,Text,camera,color,scene,invoke,lerp,distance,application,world_position_to_screen_position,load_texture,Vec3
+import status,_core,_loc,sound,settings,warproom,level,time,random,_debug_,animation
 from ursina.ursinastuff import destroy
+from math import sin,radians,cos,tau
 from time import strftime,gmtime
 from crate import cr2
 
@@ -16,6 +17,7 @@ _icn='res/ui/icon/'
 e='res/ui/pause/'
 q='quad'
 
+an=animation
 CU=camera.ui
 st=status
 sn=sound
@@ -39,7 +41,7 @@ def wmp_anim(w):
 
 class LiveCollectAnim(Entity):
 	def __init__(self):
-		super().__init__(model=q,texture=f'{_icn}crash_live.png',position=(.5,.43,0),scale=(.1,.09),color=color.gold,parent=CU)
+		super().__init__(model=q,texture=LC.extra_life_texture,position=(.5,.43,0),scale=(.1,.09),color=color.gold,parent=CU)
 	def update(self):
 		if st.gproc():
 			return
@@ -52,7 +54,7 @@ class LiveCollectAnim(Entity):
 class WumpaCollectAnim(Entity):
 	def __init__(self,pos):
 		s=self
-		super().__init__(model=q,texture=f'{w_pa}0.png',scale={False:.075,True:.06}[st.bonus_round],parent=CU,position=pos)
+		super().__init__(model=q,texture=LC.wmp_texture[0],scale={False:.075,True:.06}[st.bonus_round],parent=CU,position=pos)
 		s.tdirec=(-.75,.43,0)
 		if st.bonus_round:
 			s.tdirec=(-.25,-.475,0)
@@ -173,7 +175,7 @@ class LiveCounter(Entity):
 	def __init__(self):
 		s=self
 		s.ptl=lvtf
-		super().__init__(parent=CU,model=q,texture=f'{_icn}crash_live.png',scale=(.1,.09),position=(.65,.43,0),visible=False)
+		super().__init__(parent=CU,model=q,texture=LC.extra_life_texture,scale=(.1,.09),position=(.65,.43,0),visible=False)
 		s.live_digit0=Entity(model=q,texture=None,scale=.06,position=(s.x+.08,s.y),parent=CU,visible=False)
 		s.live_digit1=Entity(model=q,texture=None,scale=.06,position=(s.x+.14,s.y),parent=CU,visible=False)
 	def lives_refr(self):
@@ -278,7 +280,7 @@ class BoxBonus(Entity):
 class LiveBonus(Entity):
 	def __init__(self):
 		s=self
-		super().__init__(parent=CU,model=q,texture=f'{_icn}crash_live.png',scale=.06,position=(.225,-.4,0),visible=False)
+		super().__init__(parent=CU,model=q,texture=LC.extra_life_texture,scale=.06,position=(.225,-.4,0),visible=False)
 		s.l_text=Text(text=None,font=_fnt,x=s.x+.04,y=s.y+.023,scale=2,color=color.rgb32(255,31,31),visible=False,parent=CU)
 		s.l_time=0
 		del s
@@ -463,17 +465,19 @@ class LevelName(Entity):
 		s.lname.color=color.orange
 
 ##crystal, gem and relic interface
-cry_ui='res/item/crystal/crystal'
 class UICrystal(Entity):
 	def __init__(self,pos,typ):
 		s=self
 		if typ > 2:
 			typ=2
-		super().__init__(model=f'{cry_ui}.ply',texture=f'{cry_ui}.png',position=pos,color=LC.ui_crystal_color,visible=bool(typ != 2),always_on_top=bool(typ == 2),rotation_x=-90,unlit=False)
+		super().__init__(position=pos,visible=bool(typ != 2),always_on_top=bool(typ == 2))
+		an.set_memory_glb_value(s,fps=0,sca={0:.002,1:.001/20,2:.001/20}[typ],model='res/item/crystal/crystal.glb')
+		an.set_glb_color(s,col=LC.ui_crystal_color,UNLIT=True,brightness=1.5,transparency=False)
 		s.parent=camera if typ > 0 else scene
 		s.outdoor_pos=(pos[0]+.01,pos[1]+.01,pos[2])
 		s.indoor_pos=(pos[0]-.01,pos[1]-.005,pos[2])
-		s.scale={0:.004,1:.000125,2:.0001}[typ]
+		if typ == 1:
+			cc.set_alpha_channel_ui(s)
 		s.typ=typ
 		del pos,s,typ
 	def align_position(self):
@@ -495,16 +499,19 @@ class UICrystal(Entity):
 		if s.visible:
 			s.rotation_y+=time.dt*60
 
-cle_gem_ui='res/item/gemstone/gem'
 class UINormalGem(Entity):
 	def __init__(self,pos,typ):
 		s=self
 		if typ > 2:
 			typ=2
-		super().__init__(model=f'{cle_gem_ui}.ply',texture=f'{cle_gem_ui}.png',position=pos,color=LC.ui_normal_gem_color,visible=bool(typ != 2),rotation_x=-90,always_on_top=bool(typ == 2),unlit=False)
-		{0:lambda:setattr(s,'scale',.004),1:lambda:setattr(s,'scale',.000125),2:lambda:setattr(s,'scale',.0001)}[typ]()
+		super().__init__(position=pos,visible=bool(typ != 2),always_on_top=bool(typ == 2))
+		an.set_memory_glb_value(s,fps=0,sca=.1,model='res/item/gemstone/0.glb')
+		an.set_glb_color(s,col=LC.ui_normal_gem_color,UNLIT=True,brightness=1.5,transparency=False)
+		s.root.setScale({0:.002,1:.001/15,2:.001/20}[typ])
 		s.parent=camera if typ > 0 else scene
 		s.typ=typ
+		if typ == 1:
+			cc.set_alpha_channel_ui(s)
 		if typ == 2:
 			s.unlit=False
 		del pos,s,typ
@@ -517,40 +524,40 @@ class UINormalGem(Entity):
 		if s.visible:
 			s.rotation_y+=time.dt*60
 
-vq=.000075
-GEM_COLOR={1:LC.ui_blue_gem_color,2:LC.ui_red_gem_color,3:LC.ui_yellow_gem_color,4:LC.ui_green_gem_color,5:LC.ui_purple_gem_color,6:LC.ui_normal_gem_color,7:LC.ui_normal_gem_color,8:LC.ui_normal_gem_color,9:LC.ui_normal_gem_color}
-GEM_SCALE_ANIM={1:(vq,vq,vq/1.8),2:(vq,vq,vq),3:(vq,vq,vq*1.6),4:(vq,vq,vq),5:(vq,vq,vq)}
-shrink_scale=(.00001,.00001,.00001)
 class UIColorGem(Entity):
 	def __init__(self,pos,typ,idx):
 		s=self
 		if typ > 2:
 			typ=2
-		if idx in (4,5):
-			col_gem_ui={4:'res/item/gemstone/gem1',5:'res/item/gemstone/gem2'}[idx]
+		if idx == 5:
+			mdl='res/item/gemstone/2.glb'
+		elif idx == 4:
+			mdl='res/item/gemstone/1.glb'
 		else:
-			col_gem_ui='res/item/gemstone/gem'
-		super().__init__(model=f'{col_gem_ui}.ply',texture=f'{col_gem_ui}.png',scale={0:.004,1:.00001,2:.0001}[typ],position=pos,color=GEM_COLOR[idx],visible=(typ != 2),rotation_x=-90,always_on_top=bool(typ == 2),unlit=False)
+			mdl='res/item/gemstone/0.glb'
+		super().__init__(position=pos,visible=(typ != 2),always_on_top=bool(typ == 2))
+		an.set_memory_glb_value(s,fps=0,sca={0:.002,1:.001/25,2:.001/20}[typ],model=mdl)
+		an.set_glb_color(s,col=LC.GEM_MESH_COLOR[idx] if idx in LC.GEM_MESH_COLOR else LC.mesh_normal_gem_color,UNLIT=(typ != 2),brightness=1.5,transparency=False)
 		s.parent=camera if typ > 0 else scene
 		s.scale_anim_done=False
-		s.gem_scale_mode=0
-		s.gem_anim_wait=0
 		s.index=idx
 		s.typ=typ
-		s.refr_scale()
-		if typ == 2:
-			s.unlit=False
+		if typ in (0,1):
+			cc.set_alpha_channel_ui(s)
+			if idx == 1:
+				s.root.setSy(s.root.getSy()/2)
+			elif idx == 3:
+				s.root.setSy(s.root.getSy()*1.6)
+			s.shrink_scale=s.root.getScale()/10
+			s.org_size=s.root.getScale()
+			s.gem_anim_wait=0
+			s.gem_phase=0
+			s.gem_spd=30
+			s.check_collected()
 		del pos,idx,typ
-	def refr_scale(self):
-		s=self
-		if s.typ == 1:
-			if s.index in st.COLOR_GEM:
-				s.scale=GEM_SCALE_ANIM[s.index]
-			return
-		if s.index == 1:
-			s.scale_z/=1.8
-		if s.index == 3:
-			s.scale_z*=1.6
+	def check_collected(self):
+		if not self.index in st.COLOR_GEM:
+			self.root.setScale(self.shrink_scale)
 	def gem_scale_animation(self):
 		s=self
 		if st.ui_gem_anim_index in st.COLOR_GEM:
@@ -566,19 +573,13 @@ class UIColorGem(Entity):
 				s.scale_anim_done=False
 				st.ui_gem_anim_index=random.randint(1,5)
 			return
-		tg=time.dt/1500
-		if s.gem_scale_mode == 0:
-			target_size=GEM_SCALE_ANIM[s.index] if (s.index in GEM_SCALE_ANIM) else s.grow_scale
-			s.scale=min(s.scale+(tg,tg,tg),target_size)
-			if s.scale >= target_size:
-				s.gem_scale_mode=1
-			return
-		s.scale=max(s.scale-(tg,tg,tg),shrink_scale)
-		if s.scale <= shrink_scale:
-			if not s.scale_anim_done:
-				s.scale_anim_done=True
-				s.gem_anim_wait=2
-				s.gem_scale_mode=0
+		s.gem_phase=min(s.gem_phase+time.dt*s.gem_spd,tau)
+		val=(1-cos(s.gem_phase))*.5
+		s.root.setScale(Vec3(s.shrink_scale)* (1-val)+s.org_size*val)
+		if s.gem_phase >= tau:
+			s.gem_phase=0
+			s.scale_anim_done=True
+			s.gem_anim_wait=2
 	def update(self):
 		if st.LEVEL_CLEAN or st.loading:
 			return
@@ -593,20 +594,21 @@ class UIColorGem(Entity):
 				s.gem_scale_animation()
 			s.rotation_y+=time.dt*60
 
-relic_ui='res/item/relic/relic'
 class UIRelic(Entity):
 	def __init__(self,pos,typ,idx):
 		s=self
 		if typ > 2:
 			typ=2
-		super().__init__(model=f'{relic_ui}.ply',texture=f'{relic_ui}.png',scale={0:.012,1:.0003,2:.000325}[typ],color=LC.relic_color[idx],position=pos,rotation_x=-90,always_on_top=bool(typ == 2),double_sided=True)
+		super().__init__(position=pos,always_on_top=bool(typ == 2))
+		an.set_memory_glb_value(s,fps=0,sca={0:.002,1:.001/25,2:.000325/7}[typ],model='res/item/relic/relic.glb')
+		an.set_glb_color(s,col=LC.relic_color[idx],UNLIT=bool(typ != 2),brightness=1.5,transparency=False)
 		s.outdoor_pos=(pos[0]+.01,pos[1],pos[2])
 		s.indoor_pos=(pos[0]-.02,pos[1]+.0025,pos[2])
 		s.parent=camera if typ > 0 else scene
 		s.index=idx
 		s.typ=typ
-		if typ == 2:
-			s.unlit=False
+		if typ == 1:
+			cc.set_alpha_channel_ui(s)
 		del pos,idx,s
 	def align_position(self):
 		s=self
@@ -623,7 +625,9 @@ class UIRelic(Entity):
 			s.visible=st.pause
 			return
 		if s.typ == 2:
-			s.color=LC.relic_color[st.relic_rank]
+			if s.color != LC.relic_color[st.relic_rank]:
+				s.color=LC.relic_color[st.relic_rank]
+				an.set_glb_color(s,col=LC.relic_color[s.index],UNLIT=bool(s.typ != 2),brightness=1.5)
 			s.visible=(st.RELIC_TRIAL_DONE and st.show_gems > 0)
 	def update(self):
 		s=self
@@ -672,6 +676,9 @@ class PauseMenu(Entity):
 		UIColorGem((.19,.0275,.5),1,1)#blue
 		UIColorGem((.22,.032,.5),1,3)#yellow
 		s.check_collected()
+		s.ppt.setBin('fixed',10)
+		s.setBin('fixed',10)
+		#_debug_.debug_render_depth(s.ppt)
 	def select_btn(self,action):
 		s=self
 		sn.ui_audio(ID=0,pit=.125)
@@ -922,9 +929,10 @@ class RelicTimer(Entity):
 		st.relic_time_stop=0
 		st.level_relic_time=0
 		st.relic_challange=True
-		super().__init__()
-		s.disp=Text('',font=_fnt,scale=3,position=(.7,-.4),parent=CU,color=color.rgb32(170,170,200))
-		s.icon=Entity(model=q,texture=LC.relic_icon,position=(s.x+.67,-.435),scale=.16,color=color.gray,parent=CU)
+		super().__init__(position=(.55,-.45),scale=.1,parent=CU)
+		s.disp=Text('',font=_fnt,scale=4,position=(s.x+.065,s.y+.07),parent=CU,color=color.rgb32(170,170,200))
+		an.set_memory_glb_value(s,fps=0,sca=.00125,model='res/item/clock/clock.glb')
+		an.set_glb_color(s,col=color.gold,UNLIT=True,brightness=1.5,transparency=False)
 		s.is_pit=False
 		s.ttime=0
 		s.rank=0
@@ -944,20 +952,16 @@ class RelicTimer(Entity):
 			s.disp.text=strftime("%M:%S",gmtime(st.level_relic_time))
 			return
 		s.sfx_action()
-	def refr_color(self):
-		s=self
-		s.disp.color=LC.relic_color[s.rank]
-		s.icon.color=LC.relic_color[s.rank]
 	def update(self):
 		if st.gproc():
 			return
 		s=self
-		s.refr_color()
 		if st.death_event or st.LEVEL_CLEAN or not st.relic_challange:
 			destroy(self.disp)
-			destroy(self.icon)
 			destroy(self)
 			return
+		if s.disp.color != LC.relic_color[s.rank]:
+			s.disp.color=LC.relic_color[s.rank]
 		if not st.RELIC_TRIAL_DONE:
 			s.refr_function()
 

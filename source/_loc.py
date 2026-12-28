@@ -81,14 +81,14 @@ ui_yellow_gem_color=c.rgb32(160,160,0)
 
 #gem model color
 mesh_normal_gem_color=c.rgb32(160,160,160)
-mesh_red_gem_color=c.rgb32(255,50,50)
+mesh_red_gem_color=c.rgb32(160,0,0)
 mesh_green_gem_color=c.rgb32(0,160,0)
 mesh_purple_gem_color=c.rgb32(140,0,140)
 mesh_blue_gem_color=c.rgb32(0,0,150)
 mesh_yellow_gem_color=c.rgb32(150,150,0)
 
 GEM_MESH_COLOR={1:mesh_blue_gem_color,2:mesh_red_gem_color,3:mesh_yellow_gem_color,4:mesh_green_gem_color,5:mesh_purple_gem_color}
-GEM_PLATFORM_COLOR={1:color.rgb32(50,50,255),2:color.rgb32(200,50,50),3:color.rgb32(130,130,0),4:color.rgb32(50,200,50),5:color.violet}
+GEM_PLATFORM_COLOR={0:mesh_normal_gem_color,1:color.rgb32(50,50,255),2:color.rgb32(200,50,50),3:color.rgb32(180,180,0),4:color.rgb32(50,200,50),5:color.rgb32(160,0,170)}
 
 #fog dst/color/dst
 SKY_BG_COLOR=None
@@ -134,50 +134,18 @@ ACTOR=None
 shdw=None
 
 #shadow and player collision
+GLB_CACHE={}
 IGNORE=[]
 
-toxic_barell_mesh=None
-tikki_sculpt_anim=None
-spider_robot_anim=None
-walker_robot_anim=None
-loose_ptf_mesh_0=None
-loose_ptf_mesh_1=None
-sewer_mine_anim=None
-mouse_walk_anim=None
-lab_assist_anim=None
-lumberjack_anim=None
-sawturtle_anim=None
-butterfly_anim=None
-land_mine_anim=None
-lab_taser_anim=None
-eat_plant_anim=None
-swim_sewer_ptf=None
-piston_anim_0=None
-piston_anim_1=None
-piston_anim_2=None
-scrubber_anim=None
-hedgehog_anim=None
-amadillo_anim=None
-bee_hive_anim=None
-aku_mask_mesh=None
-lab_pad_anim=None
-gorilla_anim=None
-penguin_anim=None
-iceicle_mesh=None
-msculpt_mesh=None
-turtle_anim=None
-lizard_anim=None
-mptf_mesh_0=None
-mptf_mesh_1=None
-mptf_mesh_2=None
-hippo_anim=None
-seal_anim=None
-bird_anim=None
-frog_anim=None
-eel_anim=None
-rat_anim=None
-
 #preloading textures
+background_textures={}
+block_textures={}
+
+extra_life_texture=None
+water_flow_texture=None
+fire_trap_texture=None
+level_bg_texture=None
+rope_texture=None
 wmp_texture=[]
 
 #water effect texture

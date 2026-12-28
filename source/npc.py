@@ -1,10 +1,8 @@
 from ursina import BoxCollider,Vec3,Entity,Audio,distance,distance_xz,lerp,invoke,color,scene,time
 import settings,_core,math,animation,status,sound,_loc,effect,random,objects
 from math import radians,cos,sin,pi,degrees,atan2
+from danger import LogDanger,Bullet,SpittingBall
 from ursina.ursinastuff import destroy
-from panda3d.core import NodePath
-from danger import LogDanger
-import gltf
 
 npf='res/npc/'
 an=animation
@@ -16,7 +14,7 @@ LC=_loc
 npc_scale=.4
 b='box'
 
-def spawn(ID,POS,DRC=0,RTYP=0,RNG=1,CMV=True,MTYP=0,PTH=None):
+def spawn(ID,POS,DRC=0,RTYP=0,RNG=1,CMV=True,MTYP=0,SPD=1,DELAY=1,PTH=None):
 	{0:lambda:Amadillo(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV),
 	1:lambda:Turtle(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV),
 	2:lambda:SawTurtle(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV),
@@ -34,24 +32,25 @@ def spawn(ID,POS,DRC=0,RTYP=0,RNG=1,CMV=True,MTYP=0,PTH=None):
 	14:lambda:Gorilla(pos=POS,drc=DRC),
 	15:lambda:Bee(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV,typ=MTYP),
 	16:lambda:Lumberjack(pos=POS),
-	17:lambda:SpiderRobot(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV,typ=MTYP),
-	18:lambda:WalkerRobot(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV),
-	19:lambda:LabAssistant(pos=POS,drc=DRC),
-	20:lambda:Frog(pos=POS,cmv=CMV,ffld=PTH)}[ID]()
+	17:lambda:Hunter(pos=POS,rng=RNG,drc=DRC,spd=SPD,wait=DELAY),
+	18:lambda:TikkiSculpture(pos=POS,spd=SPD,wait=DELAY,lst=PTH),
+	19:lambda:SpittingPlant(pos=POS),
+	20:lambda:SpiderRobot(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV,typ=MTYP),
+	21:lambda:WalkerRobot(pos=POS,drc=DRC,rng=RNG,rtyp=RTYP,cmv=CMV),
+	22:lambda:LabAssistant(pos=POS,drc=DRC),
+	23:lambda:Frog(pos=POS,cmv=CMV,ffld=PTH)}[ID]()
 	st.npc_in_level+=1
-	del ID,POS,DRC,RTYP,RNG,CMV,MTYP,PTH
+	del ID,POS,DRC,RTYP,RNG,CMV,MTYP,SPD,DELAY,PTH
 
 ## Enemies
 class Amadillo(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=0
-		if not LC.amadillo_anim or LC.amadillo_anim == None:
-			LC.amadillo_anim={0:NodePath(gltf.load_model(f'{npf}amadillo/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(.8,.5,1.5))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.amadillo_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}amadillo/walk.glb')
 		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.25)
 		s.move_speed=1
 		del s,pos,drc,rng,rtyp,cmv
@@ -67,12 +66,10 @@ class Turtle(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=1
-		if not LC.turtle_anim or LC.turtle_anim == None:
-			LC.turtle_anim={0:NodePath(gltf.load_model(f'{npf}turtle/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(1.3,.5,1.8))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.turtle_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}turtle/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=.7
 		del s,pos,drc,rng,rtyp,cmv
@@ -88,12 +85,10 @@ class SawTurtle(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=2
-		if not LC.sawturtle_anim or LC.sawturtle_anim == None:
-			LC.sawturtle_anim={0:NodePath(gltf.load_model(f'{npf}saw_turtle/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(.8,.5,1.5))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.sawturtle_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}saw_turtle/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=1
 		del s,pos,drc,rng,rtyp,cmv
@@ -109,11 +104,10 @@ class Vulture(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=3
-		s.glb_model=f'{npf}vulture/idle.glb'
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,1.5,0),size=(.75,.75,1.5))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.set_glb_value(s,fps=22,sca=.0018)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}vulture/idle.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=1.2
 		del s,pos,drc,rng,rtyp,cmv
@@ -129,14 +123,10 @@ class Penguin(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=4
-		if not LC.penguin_anim or LC.penguin_anim == None:
-			LC.penguin_anim={0:NodePath(gltf.load_model(f'{npf}penguin/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{npf}penguin/attack.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							2:NodePath(gltf.load_model(f'{npf}penguin/idle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(.75,1.5,.75))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.penguin_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.0018,lst={0:f'{npf}penguin/walk.glb',1:f'{npf}penguin/attack.glb',2:f'{npf}penguin/idle.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.is_dizzy=False
 		s.is_spin=False
@@ -206,13 +196,10 @@ class Hedgehog(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=5
-		if not LC.hedgehog_anim or LC.hedgehog_anim == None:
-			LC.hedgehog_anim={0:NodePath(gltf.load_model(f'{npf}hedgehog/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{npf}hedgehog/attack.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(.75,.75,.75))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.001,lst=LC.hedgehog_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.001,lst={0:f'{npf}hedgehog/walk.glb',1:f'{npf}hedgehog/attack.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.def_mode=False
 		s.move_speed=1.1
@@ -233,6 +220,8 @@ class Hedgehog(Entity):
 	def refr_function(self):
 		s=self
 		if not s.def_mode:
+			if s.isEmpty():
+				return
 			if distance(s,LC.ACTOR) < 2:
 				s.def_mode=True
 				s.switch_model(1)
@@ -261,12 +250,10 @@ class Seal(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=6
-		if not LC.seal_anim or LC.seal_anim == None:
-			LC.seal_anim={0:NodePath(gltf.load_model(f'{npf}seal/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(1,.8,1.5))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.seal_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}seal/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=1.1
 		s.n_snd=False
@@ -278,8 +265,9 @@ class Seal(Entity):
 			return
 		s=self
 		if not (s.is_purge or s.is_hitten):
-			if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
-				sn.npc_loop_audio(n=s,PIT=random.uniform(.36,.38),tme_r=random.uniform(1,2))
+			if settings.SFX_VOLUME > 0:
+				if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
+					sn.npc_loop_audio(n=s,PIT=random.uniform(.36,.38),tme_r=random.uniform(1,2))
 			an.refr_npc_animation(s)
 		cc.refresh_npc_function(s)
 
@@ -287,17 +275,13 @@ class EatingPlant(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=7
-		if not LC.eat_plant_anim or LC.eat_plant_anim == None:
-			LC.eat_plant_anim={0:NodePath(gltf.load_model(f'{npf}eating_plant/idle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-								1:NodePath(gltf.load_model(f'{npf}eating_plant/attack.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-								2:NodePath(gltf.load_model(f'{npf}eating_plant/eat.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale,rotation_y=180)
 		s.collider=BoxCollider(s,center=Vec3(0,.9,0),size=(1.3,1.8,1.3))
-		an.load_glb_mem_list(s,fps=22,sca=.0024,lst=LC.eat_plant_anim)
-		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
+		an.load_glb_mem_list(s,fps=22,sca=.0024,lst={0:f'{npf}eating_plant/idle.glb',1:f'{npf}eating_plant/attack.glb',2:f'{npf}eating_plant/eat.glb'})
+		an.set_glb_color(s,col=color.light_gray,UNLIT=True,brightness=2)
 		cc.set_val_npc(s)
 		s.can_move=False
-		s.mdl_index=0
+		s.model_index=0
 		s.atk_pause=0
 		s.atk=False
 		s.eat=False
@@ -312,46 +296,62 @@ class EatingPlant(Entity):
 		for frame in s.frames:
 			frame.hide()
 		s.frames[0].show()
-		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
+		an.set_glb_color(s,col=color.light_gray,UNLIT=True,brightness=2)
 		s.root.show()
-	def refr_func(self):
+	def refr_model(self):
 		s=self
-		ddc=distance(LC.ACTOR,s)
-		if ddc < 3:
-			cc.rotate_to_target(s,LC.ACTOR.position)
-		if ddc < 1.5:
-			if s.atk_pause > 0:
-				s.atk_pause-=time.dt
-				return
-			if not s.atk:
-				s.atk=True
-				sn.npc_audio(ID=0)
-				s.switch_model(1)
-	def npc_attack(self):
-		s=self
-		if distance(LC.ACTOR,s) > 1:
-			return
-		if not LC.ACTOR.is_attack:
-			cc.get_damage(LC.ACTOR,rsn=5)
-		if st.aku_hit == 0:
-			if not s.eat:
-				s.eat=True
+		if s.eat:
+			if s.model_index != 2:
+				s.model_index=2
 				s.switch_model(2)
-	def refr_anim_frame(self):
+			return
+		if s.atk:
+			if s.model_index != 1:
+				s.model_index=1
+				s.switch_model(1)
+			return
+		if s.model_index != 0:
+			s.model_index=0
+			s.switch_model(0)
+	def refr_anim(self):
 		s=self
+		s.refr_model()
 		s.new_index+=time.dt*s.fps
-		if s.new_index > len(s.frames):
-			s.atk_pause=1 if s.atk or s.eat else 0
+		if s.new_index >= len(s.frames):
 			s.new_index=0
 			if s.atk:
 				s.atk=False
-				s.switch_model(0)
-				return
+				s.atk_pause=1
 			if s.eat:
 				s.eat=False
-				s.switch_model(0)
-				return
+				s.atk=False
+				s.atk_pause=1
+			return
 		an.set_glb_frame(s)
+	def refr_function(self):
+		s=self
+		s.refr_anim()
+		if st.death_event:
+			return
+		if s.atk_pause > 0:
+			s.atk_pause-=time.dt
+			return
+		ddc=distance(s,LC.ACTOR)
+		if s.atk:
+			if ddc < .8:
+				if st.aku_hit <= 0 and not LC.ACTOR.is_attack:
+					if not s.eat:
+						s.eat=True
+					cc.get_damage(LC.ACTOR,rsn=5)
+			return
+		if ddc < 1:
+			if abs(LC.ACTOR.y-s.y) <.2:
+				if not s.atk:
+					s.atk=True
+					sn.npc_audio(ID=0)
+			return
+		if ddc < 3:
+			cc.rotate_to_target(s,LC.ACTOR.position)
 	def update(self):
 		if st.gproc():
 			return
@@ -359,26 +359,17 @@ class EatingPlant(Entity):
 		if s.is_purge or s.is_hitten:
 			cc.refresh_npc_function(s)
 			return
-		s.refr_anim_frame()
-		if st.death_event or LC.ACTOR.injured:
-			return
-		if s.atk:
-			s.npc_attack()
-			return
-		s.refr_func()
+		s.refr_function()
 
 class Rat(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=8
 		s.glb_model=0 if cmv else 1
-		if not LC.rat_anim or LC.rat_anim == None:
-			LC.rat_anim={0:NodePath(gltf.load_model(f'{npf}rat/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-						1:NodePath(gltf.load_model(f'{npf}rat/idle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale,rotation_y=180)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(.8,.5,1.25))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.rat_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.0018,lst={0:f'{npf}rat/walk.glb',1:f'{npf}rat/idle.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=1
 		s.snID=4
@@ -404,8 +395,9 @@ class Rat(Entity):
 			return
 		s=self
 		if not (s.is_purge or s.is_hitten):
-			if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
-				sn.npc_loop_audio(n=s,PIT=random.uniform(.65,.75),tme_r=random.uniform(1,1.5))
+			if settings.SFX_VOLUME > 0:
+				if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
+					sn.npc_loop_audio(n=s,PIT=random.uniform(.65,.75),tme_r=random.uniform(1,1.5))
 			an.refr_npc_animation(s)
 		cc.refresh_npc_function(s)
 
@@ -413,11 +405,9 @@ class Lizard(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=9
-		if not LC.lizard_anim or LC.lizard_anim == None:
-			LC.lizard_anim={0:NodePath(gltf.load_model(f'{npf}lizard/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.75,0),size=(1,1.5,1))
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.lizard_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}lizard/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
 		s.move_speed=1.2
@@ -429,8 +419,9 @@ class Lizard(Entity):
 			return
 		s=self
 		if not (s.is_purge or s.is_hitten):
-			if distance(s,LC.ACTOR) < 10:
-				sn.npc_loop_audio(s,PIT=random.uniform(.8,1.1),tme_r=random.uniform(.9,1.1))
+			if settings.SFX_VOLUME > 0:
+				if distance(s,LC.ACTOR) < 10:
+					sn.npc_loop_audio(s,PIT=random.uniform(.8,1.1),tme_r=random.uniform(.9,1.1))
 			an.refr_npc_animation(s)
 		cc.refresh_npc_function(s)
 
@@ -441,12 +432,10 @@ class Scrubber(Entity):
 		if mtyp == 1:
 			s.inner_pipe=True
 		s.vnum=10
-		if not LC.scrubber_anim:
-			LC.scrubber_anim={0:NodePath(gltf.load_model(f'{npf}scrubber/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.5,0),size=(1.25,1,1.25))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.scrubber_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}scrubber/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=1.5)
 		s.move_speed=1.2
 		s.angle=0
@@ -458,8 +447,9 @@ class Scrubber(Entity):
 			return
 		s=self
 		if not (s.is_purge or s.is_hitten):
-			if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
-				sn.npc_loop_audio(s,PIT=1,tme_r=1.5)
+			if settings.SFX_VOLUME > 0:
+				if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
+					sn.npc_loop_audio(s,PIT=1,tme_r=1.5)
 			an.refr_npc_animation(s)
 		cc.refresh_npc_function(s)
 
@@ -467,12 +457,10 @@ class Mouse(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=11
-		if not LC.mouse_walk_anim or LC.mouse_walk_anim == None:
-			LC.mouse_walk_anim={0:NodePath(gltf.load_model(f'{npf}mouse/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(1.2,.5,1.5))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.mouse_walk_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}mouse/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=1.5)
 		s.move_speed=1.2
 		s.angle=0
@@ -484,8 +472,9 @@ class Mouse(Entity):
 			return
 		s=self
 		if not (s.is_purge or s.is_hitten):
-			if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
-				sn.npc_loop_audio(s,PIT=1,tme_r=1)
+			if settings.SFX_VOLUME > 0:
+				if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
+					sn.npc_loop_audio(s,PIT=1,tme_r=1)
 			an.refr_npc_animation(s)
 		cc.refresh_npc_function(s)
 
@@ -493,13 +482,12 @@ class Eel(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=12
-		if not LC.eel_anim or LC.eel_anim == None:
-			LC.eel_anim={0:NodePath(gltf.load_model(f'{npf}eel/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.3,0),size=(.5,.5,1.8))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.eel_anim)
-		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}eel/walk.glb')
+		an.set_glb_color(s,col=color.light_gray,UNLIT=True,brightness=2)
+		s.setBin('fixed',-20)
 		s.move_speed=1
 		del s,pos,drc,rng,rtyp,cmv
 	def update(self):
@@ -514,12 +502,10 @@ class SewerMine(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
 		s.vnum=13
-		if not LC.sewer_mine_anim or LC.sewer_mine_anim == None:
-			LC.sewer_mine_anim={0:NodePath(gltf.load_model(f'{npf}sewer_mine/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,0,0),size=(1,1,1))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.sewer_mine_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}sewer_mine/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=.75
 		del s,pos,drc,rng,rtyp,cmv
@@ -535,14 +521,10 @@ class Gorilla(Entity):
 	def __init__(self,pos,drc):
 		s=self
 		s.vnum=14
-		if not LC.gorilla_anim or LC.gorilla_anim == None:
-			LC.gorilla_anim={0:NodePath(gltf.load_model(f'{npf}gorilla/0.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{npf}gorilla/1.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							2:NodePath(gltf.load_model(f'{npf}gorilla/2.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,rotation_y={0:0,1:90,2:180,3:-90}[drc],scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,1,0),size=(1.25,2,1.25))
 		cc.set_val_npc(s,drc)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.gorilla_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.0018,lst={0:f'{npf}gorilla/gorilla_take.glb',1:f'{npf}gorilla/gorilla_throw.glb',2:f'{npf}gorilla/gorilla_fall.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.wait_next=False
 		s.do_throw=False
@@ -598,7 +580,6 @@ class Bee(Entity):
 	def __init__(self,pos,drc=0,rng=0,rtyp=0,typ=0,cmv=True,bID=0):
 		s=self
 		s.vnum=15
-		s.glb_model=f'{npf}bee/bee.glb'
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,0,0),size=(.5,.5,.5))
 		s.buzz_snd=Audio(sn.BE,pitch=random.uniform(1,2),loop=True,volume=0)
@@ -606,7 +587,7 @@ class Bee(Entity):
 			cc.set_val_npc(s)
 		else:
 			cc.set_val_npc(s,drc,rng,cmv,typ=typ)
-		an.set_glb_value(s,fps=22,sca=.0016)
+		an.set_memory_glb_value(s,fps=22,sca=.0016,model=f'{npf}bee/bee.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.sfx_play=False
 		s.is_hunt=False
@@ -694,13 +675,10 @@ class Lumberjack(Entity):
 	def __init__(self,pos):
 		s=self
 		s.vnum=16
-		if not LC.lumberjack_anim or LC.lumberjack_anim == None:
-			LC.lumberjack_anim={0:NodePath(gltf.load_model(f'{npf}lumberjack/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{npf}lumberjack/attack.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale,rotation_y=180)
 		s.collider=BoxCollider(s,center=Vec3(0,1,0),size=(.75,2,.75))
 		cc.set_val_npc(s)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.lumberjack_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.0018,lst={0:f'{npf}lumberjack/walk.glb',1:f'{npf}lumberjack/attack.glb'})
 		an.set_glb_color(s,col=color.white,UNLIT=False,brightness=1.75)
 		s.move_speed=1.6
 		s.follow_range=3
@@ -760,7 +738,10 @@ class Lumberjack(Entity):
 						s.atk=True
 						s.switch_model(1)
 						if not LC.ACTOR.is_attack:
-							LC.ACTOR.burr_y=s.y-.25
+							if LC.ACTOR.y > s.y:
+								LC.ACTOR.burr_y=s.y-.25
+							else:
+								LC.ACTOR.burr_y=s.y
 							cc.get_damage(LC.ACTOR,rsn=8)
 	def update(self):
 		if st.gproc():
@@ -771,19 +752,209 @@ class Lumberjack(Entity):
 			return
 		s.refr_function()
 
+class Hunter(Entity):
+	def __init__(self,pos,rng=2,wait=1,drc=0,spd=1):
+		s=self
+		s.vnum=17
+		if drc > 1:
+			drc=1
+		super().__init__(position=pos,scale=npc_scale,rotation_y=270 if drc == 0 else 90)
+		s.collider=BoxCollider(s,center=Vec3(0,1,0),size=(.75,2,.75))
+		an.set_memory_glb_value(s,fps=22,sca=.0016,model=f'{npf}hunter/hunter.glb')
+		an.set_glb_color(s,col=color.light_gray,UNLIT=True,brightness=1.75)
+		cc.set_val_npc(s)
+		s.reset_wait=wait
+		s.pause=wait
+		s.direc=drc
+		s.speed=spd
+		del pos,s
+	def refr_function(self):
+		s=self
+		s.new_index+=time.dt*s.fps
+		if s.new_index >= len(s.frames):
+			s.new_index=0
+			s.pause=s.reset_wait
+			Bullet(pos=(s.x,s.y+.4,s.z),drc=s.direc,spd=s.speed)
+			return
+		an.set_glb_frame(s)
+	def update(self):
+		if st.gproc():
+			return
+		s=self
+		if s.is_purge or s.is_hitten:
+			cc.refresh_npc_function(s)
+			return
+		if s.pause > 0:
+			s.pause-=time.dt
+			return
+		s.refr_function()
+
+class TikkiSculpture(Entity):
+	def __init__(self,pos,spd=1,wait=1,lst=[]):
+		s=self
+		s.vnum=18
+		s.target_pos=[(pos[0]-1,pos[1],pos[2]),(pos[0],pos[1],pos[2]-1),(pos[0]+1,pos[1],pos[2]),(pos[0],pos[1],pos[2]+1)] if not lst else lst
+		super().__init__(position=pos,scale=npc_scale,collider=b)
+		an.set_memory_glb_value(s,fps=22,sca=.0014,model=f'{npf}tikki/walk.glb')
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=2)
+		cc.set_val_npc(s)
+		s.anim_direction=1
+		s.anim_pause=False
+		s.reset_wait=wait
+		s.pos_index=0
+		s.speed=spd
+		s.tme=wait
+		del pos,spd,lst
+	def refr_anim(self):
+		s=self
+		if s.anim_pause:
+			return
+		s.new_index+=time.dt*s.fps*s.anim_direction
+		if s.new_index >= len(s.frames)-1:
+			s.new_index=len(s.frames)-1
+			s.anim_direction=-1
+			s.anim_pause=True
+		elif s.new_index <= 0:
+			s.new_index=0
+			s.anim_direction=1
+			s.anim_pause=True
+		an.set_glb_frame(s)
+	def move_to_point(self):
+		s=self
+		if s.intersects(LC.ACTOR):
+			cc.get_damage(LC.ACTOR,rsn=2)
+		if distance(s.position,s.target_pos[s.pos_index]) < .1:
+			if s.pos_index != s.pos_index+1:
+				s.tme=s.reset_wait
+				s.anim_pause=False
+				if s.pos_index < len(s.target_pos)-1:
+					s.pos_index+=1
+				else:
+					s.pos_index=0
+			return
+		s.position=lerp(s.position,s.target_pos[s.pos_index],time.dt*s.speed)
+	def update(self):
+		if st.gproc():
+			return
+		s=self
+		if s.tme > 0:
+			s.tme-=time.dt
+			return
+		if not s.anim_pause:
+			s.refr_anim()
+		s.move_to_point()
+
+class SpittingPlant(Entity):
+	def __init__(self,pos,wait=1):
+		s=self
+		s.vnum=19
+		super().__init__(position=pos,scale=npc_scale,collider=b)
+		s.thorns=Entity(position=s.position,scale=s.scale,collider=b)
+		an.load_glb_mem_list(s,fps=22,sca=.0016,lst={0:f'{npf}spitting_plant/idle.glb',1:f'{npf}spitting_plant/attack.glb',2:f'{npf}spitting_plant/defend.glb'})
+		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
+		an.set_memory_glb_value(s.thorns,fps=22,sca=.0016,model=f'{npf}spitting_plant/shield.glb')
+		an.set_glb_color(s.thorns,col=color.light_gray,UNLIT=False,brightness=2)
+		cc.set_val_npc(s)
+		s.is_defend=False
+		s.is_attack=False
+		s.reset_wait=wait
+		s.model_index=0
+		s.wait=wait
+		del pos,wait
+	def switch_model(self,n):
+		s=self
+		s.root.hide()
+		s.root=s.models[n]
+		s.frames=s.frames_all[n]
+		s.new_index=0
+		s.frame_index=0
+		for frame in s.frames:
+			frame.hide()
+		s.frames[0].show()
+		an.set_glb_color(s,col=color.white,UNLIT=True,brightness=1.5)
+		s.root.show()
+	def refr_thorns(self,mode):
+		s=self
+		cc.rotate_to_target(s,LC.ACTOR.position)
+		s.thorns.new_index=min(len(s.thorns.frames)-1,s.thorns.new_index+time.dt*s.thorns.fps) if mode == 0 else max(0,s.thorns.new_index-time.dt*s.thorns.fps)
+		an.set_glb_frame(s.thorns)
+	def refr_model(self):
+		s=self
+		if not (s.is_defend or s.is_attack):
+			if s.model_index != 0:
+				s.new_index=0
+				s.model_index=0
+				s.switch_model(0)
+			return
+		if s.is_defend:
+			if s.model_index != 2:
+				s.new_index=2
+				s.model_index=2
+				s.switch_model(2)
+			return
+		if s.is_attack:
+			if s.model_index != 1:
+				s.new_index=1
+				s.model_index=1
+				s.switch_model(1)
+	def refr_anim(self):
+		s=self
+		if s.wait > 0:
+			s.wait-=time.dt
+			return
+		s.refr_model()
+		s.new_index+=time.dt*s.fps
+		if s.new_index >= len(s.frames):
+			if not s.is_defend:
+				s.new_index=0
+			if s.is_attack:
+				sn.npc_audio(ID=23)
+				SpittingBall(pos=s.position,player_z=LC.ACTOR.z)
+				s.wait=s.reset_wait
+			return
+		an.set_glb_frame(s)
+	def update(self):
+		if st.gproc():
+			return
+		s=self
+		if st.death_event:
+			if s.is_attack:
+				s.is_attack=False
+		if s.is_hitten or s.is_purge:
+			destroy(s.thorns)
+			destroy(s)
+			return
+		ddv=distance(s,LC.ACTOR)
+		s.refr_anim()
+		if ddv < 2:
+			s.refr_thorns(1)
+			if s.is_attack:
+				s.is_attack=False
+				s.wait=0
+			if not s.is_defend:
+				s.is_defend=True
+			return
+		if s.is_defend:
+			s.is_defend=False
+		s.refr_thorns(0)
+		if ddv < 4:
+			if not s.is_attack:
+				s.is_attack=True
+			cc.rotate_to_target(s,LC.ACTOR.position)
+			return
+		if s.is_attack:
+			s.is_attack=False
+
 class SpiderRobot(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv,typ):
 		s=self
-		s.vnum=17
+		s.vnum=20
 		if typ > 1:
 			typ=1
-		if not LC.spider_robot_anim:
-			LC.spider_robot_anim={0:NodePath(gltf.load_model(f'{npf}robot_spider/0.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-								1:NodePath(gltf.load_model(f'{npf}robot_spider/1.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.3,0) if typ == 0 else Vec3(0,.5,0),size=(1.2,.6,1.5) if typ == 0 else (1.2,1,1.2))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv,typ)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.spider_robot_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.0018,lst={0:f'{npf}robot_spider/0.glb',1:f'{npf}robot_spider/1.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=1
 		s.typ=typ
@@ -807,21 +978,20 @@ class SpiderRobot(Entity):
 			return
 		s=self
 		if not (s.is_purge or s.is_hitten):
-			if distance(s,LC.ACTOR) < LC.NPC_SND_DISTANCE:
-				sn.npc_loop_audio(n=s,PIT=1,tme_r=.26)
+			if settings.SFX_VOLUME > 0:
+				if distance(s,LC.ACTOR) < 10:
+					sn.npc_loop_audio(n=s,PIT=1,tme_r=.26)
 			an.refr_npc_animation(s)
 		cc.refresh_npc_function(s)
 
 class WalkerRobot(Entity):
 	def __init__(self,pos,drc,rng,rtyp,cmv):
 		s=self
-		s.vnum=18
-		if not LC.walker_robot_anim:
-			LC.walker_robot_anim={0:NodePath(gltf.load_model(f'{npf}robot_walker/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
+		s.vnum=21
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.8,0),size=(1.2,1.6,1.2))
 		cc.set_val_npc(s,drc,rng,rtyp,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.walker_robot_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}robot_walker/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.move_speed=1.8 if s.x > -120 else 2.5
 		s.p_snd=False
@@ -851,14 +1021,11 @@ class WalkerRobot(Entity):
 class LabAssistant(Entity):
 	def __init__(self,pos,drc):
 		s=self
-		s.vnum=19
-		if not LC.lab_assist_anim:
-			LC.lab_assist_anim={0:NodePath(gltf.load_model(f'{npf}lab_assistant/idle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-								1:NodePath(gltf.load_model(f'{npf}lab_assistant/fall.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
+		s.vnum=22
 		super().__init__(position=pos,rotation_y={0:90,1:180,2:270,3:0}[drc],scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,1,0),size=(1,2,.75))
 		cc.set_val_npc(s,drc)
-		an.load_glb_mem_list(s,fps=22,sca=.0018,lst=LC.lab_assist_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.0018,lst={0:f'{npf}lab_assistant/idle.glb',1:f'{npf}lab_assistant/fall.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.is_fall=False
 		s.do_push=False
@@ -925,17 +1092,15 @@ class LabAssistant(Entity):
 class Frog(Entity):
 	def __init__(self,pos,cmv,ffld):
 		s=self
-		s.vnum=20
+		s.vnum=23
 		if not ffld or len(ffld) <= 0:
 			s.mvo_drc=[(pos[0],pos[1],pos[2]-2),(pos[0],pos[1],pos[2]-1),(pos[0],pos[1],pos[2]),(pos[0],pos[1],pos[2]+1),(pos[0],pos[1],pos[2]+2)]
 		else:
 			s.mvo_drc=ffld
-		if not LC.frog_anim or LC.frog_anim == None:
-			LC.frog_anim={0:NodePath(gltf.load_model(f'{npf}frog/walk.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
 		s.collider=BoxCollider(s,center=Vec3(0,.25,0),size=(1,.5,1))
 		cc.set_val_npc(s,cmv)
-		an.load_glb_mem_list(s,fps=22,sca=.01,lst=LC.frog_anim)
+		an.set_memory_glb_value(s,fps=22,sca=.0012,model=f'{npf}frog/walk.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.can_move=bool(len(s.mvo_drc) > 0)
 		s.mode,s.tme,s.tme_st,s.frm=0,0,0,0
@@ -1011,10 +1176,8 @@ class Frog(Entity):
 class AkuAkuMask(Entity):
 	def __init__(self,pos):
 		s=self
-		if not LC.aku_mask_mesh:
-			LC.aku_mask_mesh={0:NodePath(gltf.load_model(f'{npf}akuaku/idle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=pos,scale=npc_scale)
-		an.load_glb_mem_list(s,fps=0,sca=.0018,lst=LC.aku_mask_mesh)
+		an.set_memory_glb_value(s,fps=0,sca=.0018,model=f'{npf}akuaku/idle.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.status_changed=0
 		st.aku_exist=True
@@ -1074,9 +1237,8 @@ class AkuAkuMask(Entity):
 class Hippo(Entity):
 	def __init__(self,POS):
 		s=self
-		s.glb_model=f'{npf}hippo/hippo.glb'
 		super().__init__(position=POS,scale=(.6,.5,1),name='HPP',rotation_y=180,collider=b)
-		an.set_glb_value(s,fps=22,sca=(.001,.001,.0006))
+		an.set_memory_glb_value(s,fps=22,sca=(.001,.001,.0006),model=f'{npf}hippo/hippo.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.frame_max={0:23,1:len(s.frames)}
 		s.dive_y=s.y-.32
@@ -1140,11 +1302,8 @@ class Hippo(Entity):
 class Bird(Entity):
 	def __init__(self,pos):
 		s=self
-		if not LC.bird_anim or LC.bird_anim == None:
-			LC.bird_anim={0:NodePath(gltf.load_model(f'{npf}bird/idle.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True))),
-							1:NodePath(gltf.load_model(f'{npf}bird/fly.glb',gltf.GltfSettings(legacy_materials=True,no_srgb=True)))}
 		super().__init__(position=(pos[0],pos[1],pos[2]),scale=npc_scale,rotation_y=random.uniform(135,225))
-		an.load_glb_mem_list(s,fps=22,sca=.006,lst=LC.bird_anim)
+		an.load_glb_mem_list(s,fps=22,sca=.006,lst={0:f'{npf}bird/idle.glb',1:f'{npf}bird/fly.glb'})
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=1.5)
 		s.spawn_pos=pos
 		s.active=False
@@ -1202,11 +1361,10 @@ class Bird(Entity):
 class Butterfly(Entity):
 	def __init__(self,pos,typ=0,rng=1):
 		s=self
-		if typ > 5:
-			typ=5
-		s.glb_model=f'{npf}butterfly/butterfly{typ}.glb'
+		if typ > 6:
+			typ=6
 		super().__init__(position=pos,scale=.4)
-		an.set_glb_value(s,fps=22,sca=.0018)
+		an.set_memory_glb_value(s,fps=22,sca=.0018,model=f'{npf}butterfly/butterfly{typ}.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.angle=random.uniform(0,360)
 		s.height_limit=s.y
@@ -1236,9 +1394,8 @@ class Butterfly(Entity):
 class Firefly(Entity):
 	def __init__(self,pos):
 		s=self
-		s.glb_model=f'{npf}firefly/idle.glb'
 		super().__init__(position=pos,scale=npc_scale)
-		an.set_glb_value(s,fps=22,sca=.002)
+		an.set_memory_glb_value(s,fps=22,sca=.002,model=f'{npf}firefly/firefly.glb')
 		an.set_glb_color(s,col=color.light_gray,UNLIT=False,brightness=2)
 		s.start_checkp=st.checkpoint
 		s.spawn_pos=pos
@@ -1250,6 +1407,13 @@ class Firefly(Entity):
 		s.angle=0
 		objects.ObjectLight(target=s,col=color.rgb32(255,200,180),pulse=True)
 		del pos
+	def refr_anim_frame(self):
+		s=self
+		s.new_index+=time.dt*s.fps
+		if s.new_index >= len(s.frames):
+			s.new_index=0
+			return
+		an.set_glb_frame(s)
 	def respawn(self):
 		s=self
 		if st.checkpoint == s.start_checkp:
@@ -1270,6 +1434,7 @@ class Firefly(Entity):
 		if st.death_event:
 			s.respawn()
 			return
+		s.refr_anim_frame()
 		if s.active:
 			cc.rotate_to_target(s,LC.ACTOR.position)
 			if st.bonus_round:
