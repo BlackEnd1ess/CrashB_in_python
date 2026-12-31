@@ -48,7 +48,7 @@ Information: This Project is a lowpoly based Crash Bandicoot inspired game writt
 > ### Tools & Tutorials
 > - [How to use CrashEdit / CB-Export](https://www.youtube.com/watch?v=ct_G9GAoAZU)
 > - [Crash Bandicoot PLY to GLB Packer](https://github.com/BlackEnd1ess/CrashBandicoot_PLY_to_GLB_packer)
-> - [New CrashEdit Animation Cloner](INSERT_REPOSITORY_URL) (link in progress)
+> - [New CrashEdit Animation Cloner](https://github.com/BlackEnd1ess/CrashEdit-Extended)
 >
 > The new Animation Cloner allows animation frames to be
 > exported directly from CrashEdit with compact texture
